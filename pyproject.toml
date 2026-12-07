@@ -1,0 +1,6 @@
+[project]
+name = "anernan-hub"
+version = "0.1.0"
+description = "Anernan Shared Memory Hub workers and adapters"
+requires-python = ">=3.12"
+dependencies = []
