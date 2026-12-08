@@ -7,9 +7,7 @@ SHELL := bash
 STRICT := set -euo pipefail;
 
 SCHEMA_DIR ?= schema
-# Temporary: README still describes the retired vault; remove after the Phase 1 docs rewrite.
-DOCS_EXCLUDE := README.md
-DOCS ?= $(filter-out $(DOCS_EXCLUDE),$(shell git ls-files --cached --others --exclude-standard '*.md'))
+DOCS ?= $(shell git ls-files --cached --others --exclude-standard '*.md')
 INTEGRATION_BACKENDS ?= none
 INTEGRATION_LOG ?= build/integration.log
 VERSION ?= dev

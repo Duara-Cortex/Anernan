@@ -49,10 +49,27 @@
   ],
   "words": [
     "Anernan",
+    "apikey",
+    "ArcadeDB",
+    "FalkorDB",
     "gofmt",
+    "HNSW",
+    "JetStream",
+    "Kuzu",
+    "LadybugDB",
+    "Memgraph",
     "mypy",
+    "Ollama",
+    "ONNX",
+    "pgvector",
     "pyproject",
     "pytest",
-    "schemacheck"
+    "reembed",
+    "schemacheck",
+    "tsvector",
+    "ULID",
+    "XACK",
+    "XAUTOCLAIM",
+    "XREADGROUP"
   ]
 }
