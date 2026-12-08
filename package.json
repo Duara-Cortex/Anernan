@@ -1,0 +1,10 @@
+{
+  "name": "anernan-docs-tools",
+  "private": true,
+  "description": "Pinned documentation tooling for make docs (not a runtime dependency)",
+  "devDependencies": {
+    "@cspell/dict-en-gb": "5.0.38",
+    "cspell": "10.7.0",
+    "markdownlint-cli2": "0.24.2"
+  }
+}
