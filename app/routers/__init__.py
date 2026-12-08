@@ -1,3 +1,0 @@
-"""
-Anernan backend API routers.
-"""
