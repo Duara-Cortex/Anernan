@@ -1,49 +1,91 @@
-# Anernan 🌊
+# Anernan
 
-> **Anernan** (Old English: *to run together, to flow together*) 
+Anernan is one shared memory hub for Claude, AGY and any other MCP-capable harness across Linux, macOS and Windows. Every
+harness reads and writes the same memory graph through a local Go MCP server (the shim) over a central queue broker
+(`NATS JetStream`, `Redis Streams` or `RabbitMQ`), backed by a pluggable graph store (`Postgres` with `pgvector`,
+`FalkorDB`, `LadybugDB`, `ArcadeDB` or `Memgraph`) and a pluggable embedder (local model, `Ollama` or hosted API).
+Search finds seed nodes and returns their ego graph, ranked and trimmed to a context budget, while a shared Skill tells
+each harness when to remember and when to recall.
 
-Anernan is a self-hosted, AI-augmented Idea Vault and personal knowledge base. It is built for thinkers, researchers, and builders who want to seamlessly aggregate information, connect disparate thoughts, and co-think with an AI companion.
+## Status
 
-While modern tools require you to manually organise, tag, and link your notes, Anernan automates the friction away. Simply drop your markdown files or PDFs into the vault. The system automatically ingests them, generates contextual tags, and maps semantic connections—creating an interconnected, second brain that both you and your local AI can read, query, and expand.
+This repository is undergoing a redesign to the Shared Memory Hub. None of the hub workers, adapters, versioned JSON
+schemas, Skill, or functional CLI and shim commands are built yet, and Phase 1 (contracts and schemas) is not yet
+complete.
 
-Because your data is grounded in plain text and standard formats, your knowledge remains yours forever. View your vault as a clean, distraction-free reader, an interactive mind-map, or a chat interface with your AI assistant.
+What exists today:
 
-## 🚀 Key Features
+- The target repository folder skeleton
+- Stub `main` packages in `shim/` and `cli/`
+- The `make` targets (`build`, `test`, `lint`, `schema-check`, `docs`, `integration`, `package`) and CI workflows
+  described in [CONTRIBUTING.md](CONTRIBUTING.md)
 
-* **Automated Ingestion (MD & PDF):** Drop any .md or .pdf file into your vault. Anernan instantly parses the text, extracts key concepts, and integrates it into your knowledge base without manual data entry.
+## Architecture
 
-* **AI-Powered Auto-Tagging & Linking:** The engine automatically analyses your content to generate relevant tags and construct semantic [[WikiLinks]] between related documents, uncovering hidden connections across your data.
+Every harness connects only through its local Go MCP shim and the queue broker; no client touches the graph store or
+workers directly.
 
-* **Dual-Read Engine (Human + AI):** Built from the ground up for hybrid reading. Access a beautiful, clean UI optimised for human focus, while a native AI layer continuously indexes the vault to answer complex prompts, synthesise summaries, or brainstorm ideas.
+```mermaid
+flowchart LR
+    Harnesses["Harnesses (Claude / AGY / MCP clients)"] -->|"stdio MCP"| Shim["Go MCP shim"]
+    Shim -->|"anernan.write.#lt;scope#gt;"| Broker["Queue broker (nats / redis / rabbitmq)"]
+    Shim <-->|"anernan.query"| Broker
+    Broker -->|"anernan.changed.#lt;scope#gt;"| Shim
+    Broker -->|"anernan.write.#lt;scope#gt;"| Ingest["Python ingest worker"]
+    Ingest -->|"anernan.changed.#lt;scope#gt;"| Broker
+    Broker <-->|"anernan.query"| Query["Python query worker"]
+    Ingest --> Store["Graph store (postgres / falkordb / ladybug / arcadedb / memgraph)"]
+    Ingest --> Embed["Embedder (local / ollama / api)"]
+    Query --> Store
+    Query --> Embed
+```
 
-* **Self-Hosted & Private:** Complete ownership of your mind. Your PDFs, notes, and AI interactions stay entirely local or on your own server, keeping your private knowledge secure.
+## Target Repository Layout
 
-## 🛠️ Technology Stack
+- `shim/` — Go: local MCP server, one per machine
+- `hub/ingest/` — ingest worker
+- `hub/query/` — query worker (seeds, expansion, ranking)
+- `queue/` — adapter protocol + `nats.py`, `redis.py`, `rabbitmq.py`
+- `store/` — adapter protocol + `postgres`, `falkordb`, `ladybug`, `arcadedb`, `memgraph`
+- `embed/` — embedder adapter: `local`, `ollama`, `api`
+- `schema/` — versioned JSON schemas, shared by Go and Python
+- `skill/` — `SKILL.md` and per-harness install notes
+- `cli/` — Go: `install`, `join`, `agent`, `admin`
+- `deploy/` — Docker Compose profile per broker
+- `tests/` — contract tests per broker and per store
 
-Anernan is designed with a lightweight, secure, and self-hostable architecture:
+## Quick start (planned)
 
-* **Backend:** Python + **FastAPI** to provide a fast, secure, and self-documenting REST API.
-* **Database:** **SQLite** configured in Write-Ahead Logging (WAL) mode to support concurrent multi-user read/write operations with zero external database server configuration. Stored metadata, tags, and summaries leverage SQLite's hybrid NoSQL/JSON capabilities.
-* **Frontend:** **React** (built with **Vite**) for a modern, responsive, and distraction-free user interface.
-* **Client-Side Parsing:** PDF/Markdown text extraction and metadata generation (summarisation and tagging) are performed directly on the client side before upload. This keeps the backend server lightweight and non-blocking.
-* **Security:** Role-based token authentication (JWT) protecting user uploads and guarding the **Admin Approval Queue**.
+> **Planned, not yet built.** The CLI commands below (`anernan install`, `anernan agent add`, `anernan join`, as well
+> as `anernan admin dlq` and `anernan admin reembed`) are planned and not yet implemented.
 
-## 📅 Roadmap & Future Features
+Install the hub by choosing a broker, auth mode, graph store and embedder:
 
-We are developing Anernan in distinct phases:
+```text
+anernan install --broker nats|redis|rabbitmq --auth apikey|mtls --store postgres|falkordb|ladybug|arcadedb|memgraph --embedder local|ollama|api
+```
 
-### Phase 1: MVP (Active Development)
-* **Core Ingestion:** Drag-and-drop client-side PDF/Markdown parsing and metadata generation.
-* **Admin Moderation:** Admin Approval Queue allowing administrators to review, approve, or reject uploaded vault documents.
-* **Search Dashboard:** A responsive user interface to browse, filter, and search approved documents.
-* **AI Agent REST API:** Secure search and content retrieval endpoints (`/api/v1/search`) allowing external AI agents to query approved knowledge.
+Register an agent on the hub to obtain a one-time join token, then join a client machine:
 
-### Phase 2: Git-Based Syncing
-* **Distributed Vaults:** Native Git repository syncing to allow multiple self-hosted Anernan servers to synchronise their files and database records.
-* **Collaboration Workflows:** Merge conflict resolution and multi-user vault sharing protocols.
+```text
+anernan agent add --name claude-laptop --harness claude --scopes global,project:anernan
+```
 
-### Phase 3: Native LLM Orchestration & MCP
-* **Local Models:** Built-in model execution support (Ollama and Llama.cpp) for offline summarisation, embedding generation, and vector indexing.
-* **Model Context Protocol (MCP):** Native MCP server integration, enabling compatible LLMs and external clients to interact directly with the vault.
-* **Interactive Chat:** An in-app chat companion allowing users to talk directly to their knowledge vault.
+```text
+anernan join <hub> --token <token>
+```
 
+## What is removed
+
+The previous FastAPI and SQLite document vault with JWT login and an admin approval queue is retired, and none of that
+code carries over. See [What is removed](docs/architecture.md#what-is-removed) for the full retirement and technology
+replacement tables.
+
+## Documentation
+
+- [Architecture](docs/architecture.md) — topology, write path, adapters, ego-graph search, MCP tools, build plan, open
+  questions and retired components
+- [Data Model](docs/data-model.md) — node kinds, edges, common fields, scopes, supersession and the Postgres mapping
+- [Security](docs/security.md) — two-layer authentication and authorisation, scopes, credential handling and deletion
+  policy
+- [Contributing](CONTRIBUTING.md) — local prerequisites, `make` targets and CI parity

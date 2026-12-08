@@ -2,6 +2,8 @@
 
 Thank you for contributing to Anernan. All development checks, documentation verification, integration smoke tests,
 and release packaging are driven through the repository [Makefile](Makefile) using British English in documentation.
+For the design and specifications, see [README.md](README.md), [Architecture](docs/architecture.md),
+[Data Model](docs/data-model.md), and [Security](docs/security.md).
 
 ## Prerequisites
 
@@ -39,7 +41,7 @@ You can override the following variables on the `make` command line or in the en
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `SCHEMA_DIR` | `schema` | Directory containing JSON Schema definitions and fixtures. |
-| `DOCS` | Tracked/untracked `*.md` except `README.md` | Space-separated list of Markdown files checked by `docs` targets. |
+| `DOCS` | Tracked/untracked `*.md` | Space-separated list of Markdown files checked by `docs` targets. |
 | `VERSION` | `dev` | Version string injected into `main.version` during `make package`. |
 | `INTEGRATION_BACKENDS` | `none` | Comma-separated `name=host:port` list for `make integration`. |
 | `DIST` | `dist` | Output directory for cross-compiled binaries from `make package`. |
