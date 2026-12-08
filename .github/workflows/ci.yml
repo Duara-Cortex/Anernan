@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    # Bound CI runtime so stalled Go builds or tests fail fast.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make lint-go test-go
+
+  python:
+    runs-on: ubuntu-24.04
+    # Bound CI runtime so stalled Python lint or test runs fail fast.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+      - run: uv sync --locked
+      - run: make lint-py test-py
+
+  schema:
+    runs-on: ubuntu-24.04
+    # Bound CI runtime so schema parity checks stay predictable.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+      - run: uv sync --locked
+      - run: make schema-check
