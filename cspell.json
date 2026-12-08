@@ -1,0 +1,58 @@
+{
+  "version": "0.2",
+  "language": "en-GB",
+  "import": [
+    "@cspell/dict-en-gb/cspell-ext.json"
+  ],
+  "dictionaries": [
+    "!en_us",
+    "!html"
+  ],
+  "flagWords": [
+    "color",
+    "colors",
+    "colored",
+    "coloring",
+    "organize",
+    "organizes",
+    "organized",
+    "organizing",
+    "organization",
+    "organizations",
+    "behavior",
+    "behaviors",
+    "behavioral",
+    "center",
+    "centers",
+    "centered",
+    "centering",
+    "customize",
+    "customizes",
+    "customized",
+    "customizing",
+    "analyze",
+    "analyzes",
+    "analyzed",
+    "analyzing",
+    "favor",
+    "favors",
+    "favored",
+    "favoring",
+    "favorite",
+    "favorites",
+    "flavor",
+    "flavors",
+    "flavored",
+    "humor",
+    "neighbor",
+    "neighbors"
+  ],
+  "words": [
+    "Anernan",
+    "gofmt",
+    "mypy",
+    "pyproject",
+    "pytest",
+    "schemacheck"
+  ]
+}
