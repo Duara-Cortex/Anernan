@@ -12,8 +12,9 @@ Writes, recall requests and change events all ride the broker. No client touches
 directly, so swapping the broker or the store changes only its adapter. Ingest and query workers scale separately
 because they are plain queue consumers.
 
-- **Client binaries:** the local MCP server (the shim) and the CLI ship as one static Go binary per OS and architecture
-  (Linux, macOS and Windows on x86 and ARM), so a client needs nothing else installed.
+- **Client binaries:** the connector (the local MCP server on each machine) and the CLI ship as one static Go binary per
+  OS and architecture (Linux, macOS and Windows on x86 and ARM), so a client needs nothing else installed. The proposed
+  launch command for the connector is `anernan connect` (not built yet).
 - **Hub workers:** ingest and query workers ship as a Python package inside the hub's containers, built with `uv`, where
   the embedding and graph libraries are needed.
 - **Shared contract:** the Go clients and Python workers share only the JSON event schemas in
@@ -26,8 +27,9 @@ A write is an event on the queue, and the ingest worker applies each event once 
 
 1. The harness calls `remember` or `ingest_document` (planned, not yet built) with facts, entities, relations and a
    scope. Extraction already happened in the harness, guided by the Skill.
-2. The shim validates the payload against the [event schema](../schema/README.md), adds an `event_id` (ULID) and its
-   `agent_id`, publishes to `anernan.write` (with the `scope` carried in the payload), and returns the event id at once.
+2. The connector validates the payload against the [event schema](../schema/README.md), adds an `event_id` (ULID) and
+   its `agent_id`, publishes to `anernan.write` (with the `scope` carried in the payload), and returns the event id at
+   once.
 3. The broker holds the event durably until the ingest worker acknowledges it.
 4. The ingest worker looks up `event_id` in the `events` table; a known id is acknowledged and skipped.
 5. It checks the agent may write to that scope, then resolves entities within the event's scope plus `global`: exact name
@@ -122,9 +124,9 @@ job. The default local embedding model remains an open question.
 
 `recall` (planned, not yet built) returns a small connected subgraph around the best seeds, not a flat list of hits.
 
-1. The shim sends a request on `anernan.query` with query text, `max_hops` (default `2`, maximum `4`), a token `budget`
-   (default `2,000`, maximum `16,000`), optional `include_vectors` (default `false`), and optional `seed_ids` and
-   `as_of`. Scopes come from the agent's key and current project.
+1. The connector sends a request on `anernan.query` with query text, `max_hops` (default `2`, maximum `4`), a token
+   `budget` (default `2,000`, maximum `16,000`), optional `include_vectors` and `include_history` (both default
+   `false`), and optional `seed_ids` and `as_of`. Scopes come from the agent's key and current project.
 2. **Seeds:** given `seed_ids` are used as they are. Otherwise the query worker takes the top 20 by vector similarity
    and the top 20 by full-text rank, fuses them with reciprocal rank fusion, and keeps 5. Entities whose name or alias
    appears in the query join the seeds.
@@ -149,8 +151,8 @@ job. The default local embedding model remains an open question.
 | `entity` | Entities whose name or alias appears in the query | A named project, person or tool |
 | `explicit` | The `seed_ids` the agent passes | Following up on a node it already holds |
 
-Each strategy is a seeder registered in the query worker; adding one changes neither the shim nor the store adapters.
-The Skill tells the harness when to pick a non-default strategy.
+Each strategy is a seeder registered in the query worker; adding one changes neither the connector nor the store
+adapters. The Skill tells the harness when to pick a non-default strategy.
 
 ### Scoring Formula
 
@@ -168,20 +170,26 @@ Seed count, fan-out cap and `max_hops` (default `2`, maximum `4`) are bounded se
 
 ## MCP Tools and the Skill
 
-The shim is a planned local stdio MCP server on each machine with six planned tools (not yet built). Exact MCP tool
-argument types are to be defined in Phase 1.
+The connector is the planned local stdio MCP server on each machine, with six planned tools (not yet built). Each tool
+has an input and an output JSON schema; see [schema/README.md](../schema/README.md#mcp-tool-schemas).
 
 | Tool | Status | Input | Returns |
 | :--- | :--- | :--- | :--- |
-| `recall` | Planned, not yet built | `query`, `strategy`, `max_hops`, `budget`, `include_vectors`, `seed_ids`, `as_of` | Ego graph plus rendered context |
-| `remember` | Planned, not yet built | `facts` (each with optional `supersedes`), `entities`, `relations`, `scope` | Event id, accepted |
-| `ingest_document` | Planned, not yet built | `path` or URI, `chunks` with extracted facts, `scope` | Event id, accepted |
-| `forget` | Planned, not yet built | `node_id`, `reason` | Event id; sets `valid_to` (a soft close; hard delete is planned for Phase 5) |
-| `neighbours` | Planned, not yet built | `node_id`, `max_hops` | Ego graph around a known node |
-| `memory_status` | Planned, not yet built | none | Broker and hub health, write lag, the agent's scopes |
+| `recall` | Planned, not yet built | `query`, `strategy`, `max_hops`, `budget`, `include_vectors`, `include_history`, `seed_ids`, `as_of` | Ego graph (`nodes`, `edges`) plus rendered context (`text`) |
+| `remember` | Planned, not yet built | `facts` (each with optional `supersedes`), `entities`, `relations`, `scope` | `event_id`, `accepted` |
+| `ingest_document` | Planned, not yet built | `uri`, `text`, `title`, `chunks` with extracted facts, `scope` | `event_id`, `accepted` |
+| `forget` | Planned, not yet built | `node_id`, `reason`, `scope` | `event_id`, `accepted`; sets `valid_to` (a soft close; hard delete is planned for Phase 5) |
+| `neighbours` | Planned, not yet built | `node_id`, `max_hops` | Ego graph around a known node (`nodes`, `edges`, `text`) |
+| `memory_status` | Planned, not yet built | none | `agent_id`, `scopes`, broker and hub health, `write_lag` |
 
-The shim also subscribes to `anernan.changed` for its scopes, so a later version can surface changes as MCP resource
-updates where a harness supports them.
+Every tool output carries `status` (`ok` or `error`); on `error` it carries the shared `error` object (`code`,
+`message`, `retryable`) instead of its results. `ingest_document` takes the document as `uri` plus `text`, and the
+connector never reads local files; a `path` input could be added later as an optional field if a real need appears. How
+the connector gets hub health and write lag for `memory_status` is later work; the likely design is a status request
+riding `anernan.query` as a separate request type, so no new broker name is needed.
+
+The connector also subscribes to `anernan.changed` and keeps the events for its scopes (the scope travels in the
+payload), so a later version can surface changes as MCP resource updates where a harness supports them.
 
 The Skill is one `SKILL.md` installed for every harness. Where a harness has no skill mechanism, the same text goes into
 its rules or instructions file. It covers:
@@ -200,8 +208,8 @@ its rules or instructions file. It covers:
 Build contracts first, then one broker end to end, then widen.
 
 1. **Contracts:** event schemas, adapter protocol, Postgres schema and MCP tool signatures, reviewed before code.
-2. **First slice:** NATS and Postgres adapters, ingest and query workers, shim with `remember` and `recall`, one harness
-   (Claude Code).
+2. **First slice:** NATS and Postgres adapters, ingest and query workers, the connector with `remember` and `recall`,
+   one harness (Claude Code).
 3. **Other backends:** Redis Streams and RabbitMQ adapters, then FalkorDB, LadybugDB, ArcadeDB and Memgraph, then the
    Ollama and hosted embedders, each passing the same contract tests.
 4. **Search quality:** entity resolution, PageRank ranking, budget trimming and a small evaluation set to tune weights.
@@ -231,7 +239,7 @@ same suite against every broker and store adapter.
 
 | Current part | What it does today | Replaced by |
 | :--- | :--- | :--- |
-| FastAPI REST API (`app/routers`) | Login, upload, approve, reject and search endpoints | MCP shim tools over the queue |
+| FastAPI REST API (`app/routers`) | Login, upload, approve, reject and search endpoints | MCP tools served by the connector over the queue |
 | SQLite in WAL mode (`app/orm`) | `users` and `documents` tables, tags as JSON | Postgres graph schema |
 | JWT login and `create_user` script | Username/password tokens; a dev secret hardcoded in `authorisation.py` | Per-agent API keys or mutual TLS |
 | Admin approval queue | Files wait in `vault/quarantine` until an admin moves them to `vault/active` | Direct writes; supersession and `forget` handle corrections |
@@ -245,7 +253,7 @@ Every layer of the stack changes; the embedding model is the one choice still op
 
 | Concern | Before | After | Why |
 | :--- | :--- | :--- | :--- |
-| Interface | FastAPI REST | Go MCP shim (official Go MCP SDK) over the queue | Harness-native, no HTTP client code in agents |
+| Interface | FastAPI REST | The connector, a Go MCP server (official Go MCP SDK), over the queue | Harness-native, no HTTP client code in agents |
 | Transport | HTTP uploads | Adapter for NATS JetStream, Redis Streams or RabbitMQ | Durable, asynchronous, works across machines |
 | Storage | SQLite in WAL mode, tags as JSON | Store adapter: Postgres + pgvector (default), FalkorDB, LadybugDB, ArcadeDB or Memgraph | Graph, vectors and text in one store; many writers |
 | Search | SQL `LIKE` | Per-query seed strategy, multi-hop expansion, personalised PageRank | Relevant and connected context |

@@ -24,7 +24,7 @@ test: test-go test-py
 
 test-go:
 	@command -v go >/dev/null 2>&1 || { echo "error: 'go' not found in PATH" >&2; exit 1; }
-	$(STRICT) go test ./... | awk '{ print } /^ok[ \t].*\/shim[ \t]/ { shim=1 } /^ok[ \t].*\/cli[ \t]/ { cli=1 } END { if (!shim || !cli) { print "error: go test did not report ok for both shim and cli (empty or skipped suite)" > "/dev/stderr"; exit 1 } }'
+	$(STRICT) go test ./... | awk '{ print } /^ok[ \t].*\/connector[ \t]/ { connector=1 } /^ok[ \t].*\/cli[ \t]/ { cli=1 } END { if (!connector || !cli) { print "error: go test did not report ok for both connector and cli (empty or skipped suite)" > "/dev/stderr"; exit 1 } }'
 
 test-py:
 	@command -v uv >/dev/null 2>&1 || { echo "error: 'uv' not found in PATH" >&2; exit 1; }
@@ -120,7 +120,7 @@ package:
 		arch="$${platform#*/}"; \
 		ext=""; \
 		if [[ "$$os" == "windows" ]]; then ext=".exe"; fi; \
-		for name in shim cli; do \
+		for name in connector cli; do \
 			out="$(DIST)/anernan-$${name}-$${os}-$${arch}$${ext}"; \
 			CGO_ENABLED=0 GOOS="$$os" GOARCH="$$arch" go build -trimpath -ldflags "-X main.version=$(VERSION)" -o "$$out" "./$$name"; \
 			expected+=("$$out"); \

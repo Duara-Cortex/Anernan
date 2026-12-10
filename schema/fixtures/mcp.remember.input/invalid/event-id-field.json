@@ -1,0 +1,16 @@
+{
+  "scope": "project:anernan",
+  "facts": [
+    {
+      "text": "Postgres + pgvector is the default store.",
+      "fact_type": "decision",
+      "subject": "Anernan",
+      "predicate": "default store",
+      "object": "Postgres",
+      "supersedes": [
+        "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+      ]
+    }
+  ],
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+}

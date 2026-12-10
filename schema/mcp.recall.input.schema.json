@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:mcp.recall.input",
+  "title": "Recall Tool Input",
+  "description": "Input of the recall MCP tool. The connector sends it as a query.request on anernan.query, adding schema_version, request_id, agent_id and current_project, and applies the defaults. Recall needs query or seed_ids.",
+  "type": "object",
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "required": [
+        "seed_ids"
+      ]
+    }
+  ],
+  "properties": {
+    "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Natural-language or keyword search query."
+    },
+    "strategy": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/strategy"
+    },
+    "max_hops": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/max_hops"
+    },
+    "budget": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/budget"
+    },
+    "include_vectors": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether returned chunk, entity, and fact nodes include embedding vectors."
+    },
+    "include_history": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, superseded and forgotten nodes and edges are returned too; when false, only those valid at as_of (or now)."
+    },
+    "seed_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid"
+      },
+      "description": "Explicit seed node ULIDs to expand from."
+    },
+    "as_of": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/timestamp",
+      "description": "Optional UTC timestamp for historical point-in-time recall."
+    }
+  }
+}

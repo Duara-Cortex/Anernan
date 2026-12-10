@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:write.remember",
   "title": "Write Remember Event",
-  "description": "Write event published by the shim on anernan.write when a harness remembers extracted facts, entities, or relations. Enforced by the shim and hub, not by this schema: total event size must not exceed 4 MiB, entity resolution and supersession by shared subject, predicate, and scope are applied by the hub, and ingest supports exactly one older schema_version with upcasting.",
+  "description": "Write event published by the connector on anernan.write when a harness remembers extracted facts, entities, or relations. Enforced by the connector and hub, not by this schema: total event size must not exceed 4 MiB, entity resolution and supersession by shared subject, predicate, and scope are applied by the hub, and ingest supports exactly one older schema_version with upcasting.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -42,7 +42,7 @@
     },
     "event_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
-      "description": "Idempotency ULID assigned by the shim before publishing."
+      "description": "Idempotency ULID assigned by the connector before publishing."
     },
     "agent_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
@@ -67,33 +67,7 @@
       "maxItems": 500,
       "description": "Entities referenced or introduced by this write event.",
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "canonical_name",
-          "entity_type"
-        ],
-        "properties": {
-          "canonical_name": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Canonical name of the entity."
-          },
-          "entity_type": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Open entity category such as person, project, tool, or place."
-          },
-          "aliases": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "uniqueItems": true,
-            "description": "Optional alternative names for the entity."
-          }
-        }
+        "$ref": "urn:anernan:schema:definitions.graph#/$defs/entity_input"
       }
     },
     "relations": {
@@ -102,30 +76,7 @@
       "maxItems": 500,
       "description": "Directed relationships between entities.",
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "from",
-          "to",
-          "relation"
-        ],
-        "properties": {
-          "from": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Canonical name of the source entity."
-          },
-          "to": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Canonical name of the target entity."
-          },
-          "relation": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Relation label such as uses, owns, or depends_on."
-          }
-        }
+        "$ref": "urn:anernan:schema:definitions.graph#/$defs/relation_input"
       }
     }
   }

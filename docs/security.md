@@ -68,14 +68,14 @@ The install and join CLI commands described below are planned and not yet built.
    - In API-key mode, the API key is stored in the OS keychain.
    - In mutual TLS mode, the client certificate and key are stored on the client.
 
-3. `anernan join` writes the harness's MCP configuration to launch the Go shim and installs the Skill (`SKILL.md` or the
-   harness's rules/instructions file).
+3. `anernan join` writes the harness's MCP configuration to launch the connector (the local Go MCP server; proposed
+   launch command `anernan connect`) and installs the Skill (`SKILL.md` or the harness's rules/instructions file).
 
 ## Deletion and History
 
-The `forget` MCP tool (planned, not yet built) takes a node id and a reason, publishes an event, and returns an event
-id. It sets `valid_to` on the target node, closes its connected edges (and for a document, closes its chunks and facts
-derived only from it). `forget` is a soft close: it does not delete the node.
+The `forget` MCP tool (planned, not yet built) takes `node_id`, `reason` and `scope`, publishes an event, and returns an
+event id. It sets `valid_to` on the target node, closes its connected edges (and for a document, closes its chunks and
+facts derived only from it). `forget` is a soft close: it does not delete the node.
 
 Similarly, superseding a fact sets `valid_to` on the old fact and adds a `SUPERSEDES` edge without deleting historical
 nodes. Recall returns current facts unless asked for `as_of` or history. A separate hard delete

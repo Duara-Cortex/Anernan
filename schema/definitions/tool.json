@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:definitions.tool",
+  "title": "MCP Tool Output Definitions",
+  "description": "Output shapes shared by the MCP tools that the connector, the local MCP server on each machine, serves.",
+  "$defs": {
+    "accepted_output": {
+      "title": "Accepted Write Output",
+      "description": "Output of the remember, ingest_document and forget tools. On success the connector has validated the input and published the write event; the hub applies it later.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "error"
+          ],
+          "description": "ok on success; error when error is set."
+        },
+        "event_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+          "description": "ULID of the published write event."
+        },
+        "accepted": {
+          "const": true,
+          "description": "Always true on success: the event is queued, not yet applied."
+        },
+        "error": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/error"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "ok"
+            }
+          },
+          "required": [
+            "event_id",
+            "accepted"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "error"
+            }
+          },
+          "required": [
+            "error"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "event_id"
+                ]
+              },
+              {
+                "required": [
+                  "accepted"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "graph_output": {
+      "title": "Ego Graph Output",
+      "description": "Output of the recall and neighbours tools: the ego graph's nodes and edges and rendered context text, or an error. Nodes carry embedding only when include_vectors was true.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "error"
+          ],
+          "description": "ok on success; error when error is set."
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:anernan:schema:definitions.graph#/$defs/node"
+          },
+          "description": "Ego-graph nodes returned by the query when status is ok."
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:anernan:schema:definitions.graph#/$defs/edge"
+          },
+          "description": "Ego-graph edges returned by the query when status is ok."
+        },
+        "text": {
+          "type": "string",
+          "description": "Rendered text block formatted for direct insertion into harness context when status is ok."
+        },
+        "error": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/error"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "ok"
+            }
+          },
+          "required": [
+            "nodes",
+            "edges",
+            "text"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "error"
+            }
+          },
+          "required": [
+            "error"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "nodes"
+                ]
+              },
+              {
+                "required": [
+                  "edges"
+                ]
+              },
+              {
+                "required": [
+                  "text"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

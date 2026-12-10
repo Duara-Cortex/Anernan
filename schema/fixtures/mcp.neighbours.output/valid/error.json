@@ -1,0 +1,8 @@
+{
+  "status": "error",
+  "error": {
+    "code": "broker_unavailable",
+    "message": "Queue broker cannot be reached.",
+    "retryable": true
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "nodes": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB3",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+      "kind": "document",
+      "uri": "docs/data-model.md",
+      "content_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "title": "Memory Data Model",
+      "text": "Every memory is a node in one graph.",
+      "model_id": "bge-small-en-v1.5"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB4",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+      "kind": "chunk",
+      "text": "Postgres + pgvector is the default store.",
+      "model_id": "bge-small-en-v1.5"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB5",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "entity",
+      "entity_type": "project",
+      "canonical_name": "Anernan",
+      "aliases": [],
+      "model_id": "bge-small-en-v1.5"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB6",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "entity",
+      "entity_type": "tool",
+      "canonical_name": "Postgres",
+      "aliases": [
+        "PostgreSQL",
+        "pgvector"
+      ],
+      "model_id": "bge-small-en-v1.5"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T09:00:00Z",
+      "valid_from": "2026-12-08T09:00:00Z",
+      "valid_to": "2026-12-08T10:00:00Z",
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+      "kind": "fact",
+      "fact_type": "fact",
+      "text": "Anernan previously used Redis Streams as its broker.",
+      "subject": "Anernan",
+      "predicate": "uses_broker",
+      "object": "Redis Streams",
+      "model_id": "bge-small-en-v1.5"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB7",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "fact",
+      "fact_type": "decision",
+      "text": "Anernan uses Postgres with pgvector as its default graph store.",
+      "subject": "Anernan",
+      "predicate": "uses_default_store",
+      "object": "Postgres",
+      "model_id": "bge-small-en-v1.5"
+    }
+  ],
+  "edges": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB8",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+      "kind": "PART_OF",
+      "source_id": "01ARZ3NDEKTSV4RRFFQ69G5FB4",
+      "target_id": "01ARZ3NDEKTSV4RRFFQ69G5FB3"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB9",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "DERIVED_FROM",
+      "source_id": "01ARZ3NDEKTSV4RRFFQ69G5FB7",
+      "target_id": "01ARZ3NDEKTSV4RRFFQ69G5FB4"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FBA",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "MENTIONS",
+      "source_id": "01ARZ3NDEKTSV4RRFFQ69G5FB7",
+      "target_id": "01ARZ3NDEKTSV4RRFFQ69G5FB6"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FBB",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "RELATES_TO",
+      "source_id": "01ARZ3NDEKTSV4RRFFQ69G5FB5",
+      "target_id": "01ARZ3NDEKTSV4RRFFQ69G5FB6",
+      "relation": "uses"
+    },
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FBC",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "SUPERSEDES",
+      "source_id": "01ARZ3NDEKTSV4RRFFQ69G5FB7",
+      "target_id": "01ARZ3NDEKTSV4RRFFQ69G5FAW"
+    }
+  ],
+  "text": "## Memory Recall (project:anernan)\n- [decision] Anernan uses Postgres with pgvector as its default graph store.\n- [entity] Anernan uses Postgres."
+}

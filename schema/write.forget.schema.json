@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:write.forget",
   "title": "Write Forget Event",
-  "description": "Write event published by the shim on anernan.write to mark an existing memory node as no longer current. Enforced by the hub, not by this schema: forgetting a node always closes its edges by setting valid_to; forgetting a document also closes its chunks and the facts derived only from it; entities and other facts are not touched; nothing is hard-deleted.",
+  "description": "Write event published by the connector on anernan.write to mark an existing memory node as no longer current. Enforced by the hub, not by this schema: forgetting a node always closes its edges by setting valid_to; forgetting a document also closes its chunks and the facts derived only from it; entities and other facts are not touched; nothing is hard-deleted.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -27,7 +27,7 @@
     },
     "event_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
-      "description": "Idempotency ULID assigned by the shim before publishing."
+      "description": "Idempotency ULID assigned by the connector before publishing."
     },
     "agent_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",

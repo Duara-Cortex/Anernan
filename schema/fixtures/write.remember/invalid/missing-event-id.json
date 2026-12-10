@@ -5,7 +5,7 @@
   "scope": "project:anernan",
   "facts": [
     {
-      "text": "Anernan uses Go for the client shim.",
+      "text": "Anernan uses Go for the connector.",
       "fact_type": "fact"
     }
   ]

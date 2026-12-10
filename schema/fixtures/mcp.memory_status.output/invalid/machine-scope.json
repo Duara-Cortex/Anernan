@@ -1,0 +1,14 @@
+{
+  "status": "ok",
+  "agent_id": "claude@laptop",
+  "scopes": [
+    "machine:laptop"
+  ],
+  "broker": {
+    "healthy": true
+  },
+  "hub": {
+    "healthy": true
+  },
+  "write_lag": 0
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:write.ingest_document",
   "title": "Write Ingest Document Event",
-  "description": "Write event published by the shim on anernan.write when ingesting a source document, its chunks, and extracted facts. Enforced by the shim and hub, not by this schema: the 4 MiB event size limit is enforced by the shim, and ingest supports exactly one older schema_version with upcasting.",
+  "description": "Write event published by the connector on anernan.write when ingesting a source document, its chunks, and extracted facts. Enforced by the connector and hub, not by this schema: the 4 MiB event size limit is enforced by the connector, and ingest supports exactly one older schema_version with upcasting.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -27,7 +27,7 @@
     },
     "event_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
-      "description": "Idempotency ULID assigned by the shim before publishing."
+      "description": "Idempotency ULID assigned by the connector before publishing."
     },
     "agent_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
@@ -70,24 +70,7 @@
       "minItems": 1,
       "description": "Document passages with optional extracted facts.",
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "text"
-        ],
-        "properties": {
-          "text": {
-            "$ref": "urn:anernan:schema:definitions.graph#/$defs/chunk_text"
-          },
-          "facts": {
-            "type": "array",
-            "maxItems": 500,
-            "items": {
-              "$ref": "urn:anernan:schema:definitions.graph#/$defs/fact_input"
-            },
-            "description": "Optional atomic facts derived from this chunk."
-          }
-        }
+        "$ref": "urn:anernan:schema:definitions.graph#/$defs/chunk_input"
       }
     }
   }

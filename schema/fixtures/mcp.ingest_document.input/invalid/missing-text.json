@@ -1,0 +1,16 @@
+{
+  "scope": "project:anernan",
+  "uri": "https://example.invalid/docs/data-model.md",
+  "title": "Memory Data Model",
+  "chunks": [
+    {
+      "text": "Every memory is a node in one graph.",
+      "facts": [
+        {
+          "text": "Every memory is a node in one graph.",
+          "fact_type": "fact"
+        }
+      ]
+    }
+  ]
+}

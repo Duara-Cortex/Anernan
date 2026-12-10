@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:mcp.memory_status.output",
+  "title": "Memory Status Tool Output",
+  "description": "Output of the memory_status MCP tool. How the connector gets hub health and write lag is later work.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "error"
+      ],
+      "description": "ok on success; error when error is set."
+    },
+    "agent_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
+      "description": "Identifier of this agent."
+    },
+    "scopes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "urn:anernan:schema:definitions.common#/$defs/scope"
+      },
+      "description": "Scopes this agent may read and write."
+    },
+    "broker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "healthy"
+      ],
+      "properties": {
+        "healthy": {
+          "type": "boolean",
+          "description": "Whether it is reachable and working."
+        }
+      },
+      "description": "Health of the queue broker."
+    },
+    "hub": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "healthy"
+      ],
+      "properties": {
+        "healthy": {
+          "type": "boolean",
+          "description": "Whether it is reachable and working."
+        }
+      },
+      "description": "Health of the hub workers."
+    },
+    "write_lag": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Write events not yet applied by the ingest workers, or null when unknown."
+    },
+    "error": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/error"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "const": "ok"
+        }
+      },
+      "required": [
+        "agent_id",
+        "scopes",
+        "broker",
+        "hub",
+        "write_lag"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": "error"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "agent_id"
+            ]
+          },
+          {
+            "required": [
+              "scopes"
+            ]
+          },
+          {
+            "required": [
+              "broker"
+            ]
+          },
+          {
+            "required": [
+              "hub"
+            ]
+          },
+          {
+            "required": [
+              "write_lag"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

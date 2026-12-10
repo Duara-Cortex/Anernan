@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:mcp.recall.output",
+  "title": "Recall Tool Output",
+  "description": "Output of the recall MCP tool.",
+  "$ref": "urn:anernan:schema:definitions.tool#/$defs/graph_output"
+}

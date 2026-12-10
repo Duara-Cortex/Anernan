@@ -24,7 +24,7 @@
     },
     "scope": {
       "title": "Memory Scope",
-      "description": "Visibility and isolation key for a memory node or edge. Scope kinds are global, project:<name>, and harness:<name>; the machine: prefix is reserved and rejected in v1. Enforced by the shim and hub, not by this schema: clients lower-case input and turn spaces and underscores into - before sending.",
+      "description": "Visibility and isolation key for a memory node or edge. Scope kinds are global, project:<name>, and harness:<name>; the machine: prefix is reserved and rejected in v1. Enforced by the connector and hub, not by this schema: clients lower-case input and turn spaces and underscores into - before sending.",
       "type": "string",
       "pattern": "^(global|(project|harness):[a-z0-9-]{1,64})$"
     },
@@ -90,6 +90,71 @@
           "description": "ULID of the write event that created this record."
         }
       }
+    },
+    "error": {
+      "title": "Error",
+      "description": "Structured failure returned in query.reply and in every MCP tool output: a machine-readable code, a human-readable message, and whether retrying may succeed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unauthorised_scope",
+            "unsupported_version",
+            "limit_exceeded",
+            "timeout",
+            "broker_unavailable",
+            "store_unavailable",
+            "embedder_unavailable"
+          ],
+          "description": "Machine-readable failure code."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable error explanation."
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "Whether the caller may safely retry the request."
+        }
+      }
+    },
+    "strategy": {
+      "title": "Seed Strategy",
+      "type": "string",
+      "enum": [
+        "hybrid",
+        "vector",
+        "keyword",
+        "entity",
+        "explicit"
+      ],
+      "default": "hybrid",
+      "description": "Seed selection strategy."
+    },
+    "max_hops": {
+      "title": "Maximum Hops",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "default": 2,
+      "description": "Maximum ego-graph expansion hop count."
+    },
+    "budget": {
+      "title": "Token Budget",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16000,
+      "default": 2000,
+      "description": "Token budget for the rendered context block."
     }
   }
 }

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:mcp.forget.output",
+  "title": "Forget Tool Output",
+  "description": "Output of the forget MCP tool.",
+  "$ref": "urn:anernan:schema:definitions.tool#/$defs/accepted_output"
+}

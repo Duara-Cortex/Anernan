@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "agent_id": "claude@laptop",
+  "scopes": [
+    "global",
+    "project:anernan"
+  ],
+  "broker": {
+    "healthy": true
+  },
+  "hub": {
+    "healthy": true
+  },
+  "write_lag": 0
+}

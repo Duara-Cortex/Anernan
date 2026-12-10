@@ -1,0 +1,9 @@
+{
+  "status": "error",
+  "nodes": [],
+  "error": {
+    "code": "store_unavailable",
+    "message": "Graph store connection timed out.",
+    "retryable": true
+  }
+}

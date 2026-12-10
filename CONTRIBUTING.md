@@ -21,7 +21,7 @@ Install the following tools before running checks locally:
 | :--- | :--- |
 | `build` | Compile all Go packages (`go build ./...`). |
 | `test` | Run both Go and Python test suites (`test-go` and `test-py`). |
-| `test-go` | Run `go test ./...` and verify both `shim` and `cli` report `ok`. |
+| `test-go` | Run `go test ./...` and verify both `connector` and `cli` report `ok`. |
 | `test-py` | Run the Python test suite with `uv run --locked pytest`. |
 | `lint` | Run all Go and Python linters (`lint-go` and `lint-py`). |
 | `lint-go` | Run `go vet ./...` and check formatting with `gofmt`. |
@@ -32,7 +32,7 @@ Install the following tools before running checks locally:
 | `docs-links` | Check relative file links and heading anchors with `scripts/docs_links.py`. |
 | `docs-spell` | Check British English spelling with `node_modules/.bin/cspell`. |
 | `integration` | Run the `integration`-tagged Go suite and verify no tests were skipped. |
-| `package` | Cross-compile `shim` and `cli` binaries for all supported release platforms. |
+| `package` | Cross-compile the `connector` (the local MCP server) and `cli` binaries for all supported release platforms. |
 
 ## Overridable Variables
 

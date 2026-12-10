@@ -1,38 +1,38 @@
 # Anernan
 
-Anernan is one shared memory hub for Claude, AGY and any other MCP-capable harness across Linux, macOS and Windows. Every
-harness reads and writes the same memory graph through a local Go MCP server (the shim) over a central queue broker
-(`NATS JetStream`, `Redis Streams` or `RabbitMQ`), backed by a pluggable graph store (`Postgres` with `pgvector`,
-`FalkorDB`, `LadybugDB`, `ArcadeDB` or `Memgraph`) and a pluggable embedder (local model, `Ollama` or hosted API).
-Search finds seed nodes and returns their ego graph, ranked and trimmed to a context budget, while a shared Skill tells
-each harness when to remember and when to recall.
+Anernan is one shared memory hub for Claude, AGY and any other MCP-capable harness across Linux, macOS and Windows.
+Every harness reads and writes the same memory graph through the connector, a local Go MCP server on each machine, over
+a central queue broker (`NATS JetStream`, `Redis Streams` or `RabbitMQ`), backed by a pluggable graph store (`Postgres`
+with `pgvector`, `FalkorDB`, `LadybugDB`, `ArcadeDB` or `Memgraph`) and a pluggable embedder (local model, `Ollama` or
+hosted API). Search finds seed nodes and returns their ego graph, ranked and trimmed to a context budget, while a shared
+Skill tells each harness when to remember and when to recall.
 
 ## Status
 
-This repository is undergoing a redesign to the Shared Memory Hub. The event schemas, fixtures, the two schema
-checkers (see [schema/README.md](schema/README.md)) and the adapter protocols in `hub/queue/`, `hub/store/` and
-`hub/embed/` now exist, while the rest of Phase 1 (contracts) is not complete, and the hub workers, adapters, Skill,
-MCP tools, and CLI commands are still not built.
+This repository is undergoing a redesign to the Shared Memory Hub. The event schemas, the MCP tool schemas, fixtures,
+the two schema checkers (see [schema/README.md](schema/README.md)) and the adapter protocols in `hub/queue/`,
+`hub/store/` and `hub/embed/` now exist, while the rest of Phase 1 (contracts) is not complete, and the hub workers,
+adapters, Skill, MCP tools, and CLI commands are still not built.
 
 What exists today:
 
 - The target repository folder skeleton
-- Stub `main` packages in `shim/` and `cli/`
+- Stub `main` packages in `connector/` and `cli/`
 - The async adapter protocols for the queue broker, graph store and embedder (`hub/*/protocol.py`)
 - The `make` targets (`build`, `test`, `lint`, `schema-check`, `docs`, `integration`, `package`) and CI workflows
   described in [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Architecture
 
-Every harness connects only through its local Go MCP shim and the queue broker; no client touches the graph store or
-workers directly.
+Every harness connects only through its connector (the local Go MCP server on each machine) and the queue broker; no
+client touches the graph store or workers directly.
 
 ```mermaid
 flowchart LR
-    Harnesses["Harnesses (Claude / AGY / MCP clients)"] -->|"stdio MCP"| Shim["Go MCP shim"]
-    Shim -->|"anernan.write"| Broker["Queue broker (nats / redis / rabbitmq)"]
-    Shim <-->|"anernan.query"| Broker
-    Broker -->|"anernan.changed"| Shim
+    Harnesses["Harnesses (Claude / AGY / MCP clients)"] -->|"stdio MCP"| Connector["Connector (local Go MCP server)"]
+    Connector -->|"anernan.write"| Broker["Queue broker (nats / redis / rabbitmq)"]
+    Connector <-->|"anernan.query"| Broker
+    Broker -->|"anernan.changed"| Connector
     Broker -->|"anernan.write"| Ingest["Python ingest worker"]
     Ingest -->|"anernan.changed"| Broker
     Broker <-->|"anernan.query"| Query["Python query worker"]
@@ -44,7 +44,7 @@ flowchart LR
 
 ## Target Repository Layout
 
-- `shim/` — Go: local MCP server, one per machine
+- `connector/` — Go: the connector, the local MCP server on each machine (launch command `anernan connect`, proposed)
 - `hub/ingest/` — ingest worker
 - `hub/query/` — query worker (seeds, expansion, ranking)
 - `hub/queue/` — adapter protocol + `nats.py`, `redis.py`, `rabbitmq.py`
