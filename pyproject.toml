@@ -15,13 +15,13 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "."]
 
 [tool.ruff]
 extend-exclude = [".venv-legacy", "vault", "database"]
 
 [tool.mypy]
-files = ["scripts", "tests"]
+files = ["scripts", "tests", "hub"]
 strict = true
 mypy_path = "scripts"
 

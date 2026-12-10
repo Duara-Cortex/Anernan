@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "reason": "Exceeded maximum delivery attempts.",
+  "delivery_count": 5,
+  "dead_lettered_at": "2026-12-08T12:10:00Z"
+}

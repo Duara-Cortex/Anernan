@@ -71,12 +71,13 @@ The install and join CLI commands described below are planned and not yet built.
 3. `anernan join` writes the harness's MCP configuration to launch the Go shim and installs the Skill (`SKILL.md` or the
    harness's rules/instructions file).
 
-## Deletion and History (`forget` Never Hard-Deletes)
+## Deletion and History
 
 The `forget` MCP tool (planned, not yet built) takes a node id and a reason, publishes an event, and returns an event
 id. It sets `valid_to` on the target node, closes its connected edges (and for a document, closes its chunks and facts
-derived only from it), and **never hard-deletes**.
+derived only from it). `forget` is a soft close: it does not delete the node.
 
 Similarly, superseding a fact sets `valid_to` on the old fact and adds a `SUPERSEDES` edge without deleting historical
-nodes. Recall returns current facts unless asked for `as_of` or history. Whether superseded facts are ever pruned or
-kept forever is an open question.
+nodes. Recall returns current facts unless asked for `as_of` or history. A separate hard delete
+(purge) and the removal of unimportant or incorrect facts are required and planned for Phase 5; the retention rule is
+still open.
