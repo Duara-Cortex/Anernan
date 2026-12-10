@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "operation": "ingest_document",
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+  "agent_id": "claude@laptop",
+  "scope": "project:anernan",
+  "document": {
+    "uri": "docs/data-model.md",
+    "content_hash": "md5:d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "chunks": [
+    {
+      "text": "Every memory is a node in one graph."
+    }
+  ]
+}

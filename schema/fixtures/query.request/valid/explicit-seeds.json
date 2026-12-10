@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB2",
+  "agent_id": "claude@laptop",
+  "strategy": "explicit",
+  "seed_ids": [
+    "01ARZ3NDEKTSV4RRFFQ69G5FB3"
+  ],
+  "as_of": "2026-12-08T12:00:00Z"
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "operation": "forget",
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAZ",
+  "agent_id": "claude@laptop",
+  "scope": "global",
+  "node_id": "01ARZ3NDEKTSV4RRFFQ69G5FB0",
+  "reason": ""
+}

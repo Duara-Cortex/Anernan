@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "error",
+  "nodes": [],
+  "error": {
+    "code": "store_unavailable",
+    "message": "Graph store connection timed out.",
+    "retryable": true
+  }
+}

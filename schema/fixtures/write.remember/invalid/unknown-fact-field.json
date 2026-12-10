@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "operation": "remember",
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "agent_id": "claude@laptop",
+  "scope": "project:anernan",
+  "facts": [
+    {
+      "text": "Anernan uses Postgres with pgvector as its default graph store.",
+      "fact_type": "decision",
+      "subject": "Anernan",
+      "predicate": "uses_default_store",
+      "object": "Postgres",
+      "mentions": ["Anernan", "Postgres"],
+      "supersedes": [
+        "01ARZ3NDEKTSV4RRFFQ69G5FAW"
+      ],
+      "extra": true
+    }
+  ],
+  "entities": [
+    {
+      "canonical_name": "Anernan",
+      "entity_type": "project",
+      "aliases": ["anernan-hub"]
+    },
+    {
+      "canonical_name": "Postgres",
+      "entity_type": "tool",
+      "aliases": ["PostgreSQL", "pgvector"]
+    }
+  ],
+  "relations": [
+    {
+      "from": "Anernan",
+      "to": "Postgres",
+      "relation": "uses"
+    }
+  ]
+}

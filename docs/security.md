@@ -1,9 +1,10 @@
 # Security
 
 Anernan authenticates machines and agents rather than interactive human users. None of the hub workers, broker auth
-configs, or CLI commands (`anernan install`, `anernan agent add`, `anernan join`, `anernan admin dlq`,
-`anernan admin reembed`) are built yet. Exact event schema fields are to be defined in Phase 1; API-key and mTLS modes,
-`install` and `join` are planned for the auth and install step of the [build plan](architecture.md#build-plan).
+configs, or CLI commands (`anernan install`, `anernan agent add`, `anernan join`, `anernan admin dead-letter`,
+`anernan admin reembed`) are built yet. The event schemas are defined in [schema/README.md](../schema/README.md);
+API-key and mutual TLS modes, `install` and `join` are planned for the auth and install step of the
+[build plan](architecture.md#build-plan).
 
 ## Two-Layer Auth Model
 
@@ -11,27 +12,32 @@ Every client talks to the hub only through the queue broker; no client touches t
 Authentication and authorisation happen in two layers:
 
 1. **Broker layer (authentication and subject/queue permissions):**
-   - **API-key mode:** each agent is its own broker user (a NATS user, Redis ACL user, or RabbitMQ user).
-   - **mTLS mode:** the client certificate's common name is the agent id.
+   - **API-key mode:** each agent is its own broker user (a NATS user, Redis ACL user, or RabbitMQ user), and the API
+     key's hub record maps to its `agent_id`.
+   - **Mutual TLS mode:** the client certificate's common name (CN) maps to `agent_id`.
    - Broker permissions limit which subjects or queues the agent may publish to.
 2. **Worker layer (scope authorisation):**
+   - `agent_id` uses `<harness>@<machine>` (two lower-case slug segments, set by `anernan agent add`; see
+     [schema/README.md](../schema/README.md)).
    - The ingest and query workers authorise every event against the agent's allowed scopes before touching the graph
      store.
-   - Exact event schema fields for agent identity and scope claims are to be defined in Phase 1.
+   - Exact worker scope-claim enforcement rules are to be implemented in Phase 1.
 
 ## Scopes
 
 A scope is a key with one of three forms:
 
 - `global`
-- `project:<name>`
-- `harness:<name>`
+- `project:<slug>`
+- `harness:<slug>`
+
+Each `<slug>` matches `^[a-z0-9-]{1,64}$`; clients lower-case input and turn spaces and underscores into `-` before
+sending. Per-machine scopes are not in v1, and the `machine:` prefix is reserved and rejected (see
+[schema/README.md](../schema/README.md#contract-rules)).
 
 Each node has exactly one scope. On write, the ingest worker checks that the sending agent is permitted to write to the
 event's target scope. On recall, the query worker searches the union of `global`, the agent's current project and its
 own harness, limited to what the agent's key allows.
-
-Whether a per-machine scope is needed later for host-specific facts is an open question.
 
 ## Hub Install and Client Join Credential Handling
 
@@ -47,7 +53,7 @@ The install and join CLI commands described below are planned and not yet built.
 
 ### Client Join (Planned)
 
-1. On the hub, registering an agent prints a one-time join token:
+1. On the hub, registering an agent sets its `<harness>@<machine>` `agent_id` and prints a one-time join token:
 
    ```text
    anernan agent add --name claude-laptop --harness claude --scopes global,project:anernan
@@ -60,7 +66,7 @@ The install and join CLI commands described below are planned and not yet built.
    ```
 
    - In API-key mode, the API key is stored in the OS keychain.
-   - In mTLS mode, the client certificate and key are stored on the client.
+   - In mutual TLS mode, the client certificate and key are stored on the client.
 
 3. `anernan join` writes the harness's MCP configuration to launch the Go shim and installs the Skill (`SKILL.md` or the
    harness's rules/instructions file).
@@ -68,7 +74,8 @@ The install and join CLI commands described below are planned and not yet built.
 ## Deletion and History (`forget` Never Hard-Deletes)
 
 The `forget` MCP tool (planned, not yet built) takes a node id and a reason, publishes an event, and returns an event
-id. It sets `valid_to` on the target node and **never hard-deletes**.
+id. It sets `valid_to` on the target node, closes its connected edges (and for a document, closes its chunks and facts
+derived only from it), and **never hard-deletes**.
 
 Similarly, superseding a fact sets `valid_to` on the old fact and adds a `SUPERSEDES` edge without deleting historical
 nodes. Recall returns current facts unless asked for `as_of` or history. Whether superseded facts are ever pruned or

@@ -9,9 +9,9 @@ each harness when to remember and when to recall.
 
 ## Status
 
-This repository is undergoing a redesign to the Shared Memory Hub. None of the hub workers, adapters, versioned JSON
-schemas, Skill, or functional CLI and shim commands are built yet, and Phase 1 (contracts and schemas) is not yet
-complete.
+This repository is undergoing a redesign to the Shared Memory Hub. The event schemas, fixtures, and the two schema
+checkers now exist (see [schema/README.md](schema/README.md)), while the rest of Phase 1 (contracts and adapter
+protocols) is not complete, and the hub workers, adapters, Skill, MCP tools, and CLI commands are still not built.
 
 What exists today:
 
@@ -28,11 +28,11 @@ workers directly.
 ```mermaid
 flowchart LR
     Harnesses["Harnesses (Claude / AGY / MCP clients)"] -->|"stdio MCP"| Shim["Go MCP shim"]
-    Shim -->|"anernan.write.#lt;scope#gt;"| Broker["Queue broker (nats / redis / rabbitmq)"]
+    Shim -->|"anernan.write"| Broker["Queue broker (nats / redis / rabbitmq)"]
     Shim <-->|"anernan.query"| Broker
-    Broker -->|"anernan.changed.#lt;scope#gt;"| Shim
-    Broker -->|"anernan.write.#lt;scope#gt;"| Ingest["Python ingest worker"]
-    Ingest -->|"anernan.changed.#lt;scope#gt;"| Broker
+    Broker -->|"anernan.changed"| Shim
+    Broker -->|"anernan.write"| Ingest["Python ingest worker"]
+    Ingest -->|"anernan.changed"| Broker
     Broker <-->|"anernan.query"| Query["Python query worker"]
     Ingest --> Store["Graph store (postgres / falkordb / ladybug / arcadedb / memgraph)"]
     Ingest --> Embed["Embedder (local / ollama / api)"]
@@ -48,7 +48,7 @@ flowchart LR
 - `queue/` — adapter protocol + `nats.py`, `redis.py`, `rabbitmq.py`
 - `store/` — adapter protocol + `postgres`, `falkordb`, `ladybug`, `arcadedb`, `memgraph`
 - `embed/` — embedder adapter: `local`, `ollama`, `api`
-- `schema/` — versioned JSON schemas, shared by Go and Python
+- `schema/` — JSON schemas, shared by Go and Python
 - `skill/` — `SKILL.md` and per-harness install notes
 - `cli/` — Go: `install`, `join`, `agent`, `admin`
 - `deploy/` — Docker Compose profile per broker
@@ -57,12 +57,12 @@ flowchart LR
 ## Quick start (planned)
 
 > **Planned, not yet built.** The CLI commands below (`anernan install`, `anernan agent add`, `anernan join`, as well
-> as `anernan admin dlq` and `anernan admin reembed`) are planned and not yet implemented.
+> as `anernan admin dead-letter` and `anernan admin reembed`) are planned and not yet implemented.
 
 Install the hub by choosing a broker, auth mode, graph store and embedder:
 
 ```text
-anernan install --broker nats|redis|rabbitmq --auth apikey|mtls --store postgres|falkordb|ladybug|arcadedb|memgraph --embedder local|ollama|api
+anernan install --broker nats|redis|rabbitmq --auth apikey|mutual-tls --store postgres|falkordb|ladybug|arcadedb|memgraph --embedder local|ollama|api
 ```
 
 Register an agent on the hub to obtain a one-time join token, then join a client machine:

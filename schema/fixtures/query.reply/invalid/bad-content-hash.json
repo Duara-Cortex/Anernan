@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "ok",
+  "nodes": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB3",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+      "kind": "document",
+      "uri": "docs/data-model.md",
+      "content_hash": "md5:d41d8cd98f00b204e9800998ecf8427e",
+      "title": "Memory Data Model",
+      "model_id": "bge-small-en-v1.5"
+    }
+  ],
+  "edges": [],
+  "text": ""
+}

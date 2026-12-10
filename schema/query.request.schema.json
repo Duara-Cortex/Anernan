@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:query.request",
+  "title": "Query Request Event",
+  "description": "Recall request sent by the shim on anernan.query; allowed scopes are derived by the hub from the agent key and current_project. Enforced by the hub, not by this schema: embedding vectors are omitted from replies unless include_vectors is true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "agent_id"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "required": [
+        "seed_ids"
+      ]
+    }
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the event schema."
+    },
+    "request_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "Correlation ULID for matching the query reply."
+    },
+    "agent_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
+      "description": "Identifier of the requesting agent; scopes are not passed directly and are resolved from the agent key and current_project."
+    },
+    "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Natural-language or keyword search query."
+    },
+    "strategy": {
+      "type": "string",
+      "enum": [
+        "hybrid",
+        "vector",
+        "keyword",
+        "entity",
+        "explicit"
+      ],
+      "default": "hybrid",
+      "description": "Seed selection strategy."
+    },
+    "max_hops": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "default": 2,
+      "description": "Maximum ego-graph expansion hop count."
+    },
+    "budget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16000,
+      "default": 2000,
+      "description": "Token budget for the rendered context block."
+    },
+    "include_vectors": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether returned chunk, entity, and fact nodes include embedding vectors."
+    },
+    "seed_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid"
+      },
+      "description": "Explicit seed node ULIDs to expand from."
+    },
+    "as_of": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/timestamp",
+      "description": "Optional UTC timestamp for historical point-in-time recall."
+    },
+    "current_project": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Active project name used with the agent key to determine recall scopes."
+    }
+  }
+}

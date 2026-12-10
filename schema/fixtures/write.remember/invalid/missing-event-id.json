@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "operation": "remember",
+  "agent_id": "claude@laptop",
+  "scope": "project:anernan",
+  "facts": [
+    {
+      "text": "Anernan uses Go for the client shim.",
+      "fact_type": "fact"
+    }
+  ]
+}

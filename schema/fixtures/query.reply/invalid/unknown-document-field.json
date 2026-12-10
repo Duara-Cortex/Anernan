@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "ok",
+  "nodes": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB3",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+      "kind": "document",
+      "uri": "docs/data-model.md",
+      "content_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "title": "Memory Data Model",
+      "text": "Every memory is a node in one graph.",
+      "model_id": "bge-small-en-v1.5",
+      "extra": true
+    }
+  ],
+  "edges": [],
+  "text": ""
+}

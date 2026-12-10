@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:changed",
+  "title": "Changed Notice Event",
+  "description": "Notification published by the ingest worker on anernan.changed after committing graph changes for a write event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "scope",
+    "new_ids",
+    "superseded_ids"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the event schema."
+    },
+    "event_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "ULID of the causing write event."
+    },
+    "scope": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/scope",
+      "description": "Scope affected by the committed write event."
+    },
+    "new_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid"
+      },
+      "description": "ULIDs of newly created nodes; may be empty."
+    },
+    "superseded_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid"
+      },
+      "description": "ULIDs of nodes superseded by this event; may be empty."
+    }
+  }
+}
