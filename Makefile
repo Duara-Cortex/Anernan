@@ -14,7 +14,7 @@ VERSION ?= dev
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
 DIST ?= dist
 
-.PHONY: build test test-go test-py lint lint-go lint-py schema-check schema-check-py schema-check-go docs docs-lint docs-links docs-spell integration package
+.PHONY: build test test-go test-py lint lint-go lint-py schema-check schema-check-py schema-check-go schema-check-parity docs docs-lint docs-links docs-spell integration package
 
 build:
 	@command -v go >/dev/null 2>&1 || { echo "error: 'go' not found in PATH" >&2; exit 1; }
@@ -58,7 +58,7 @@ lint-py:
 	uv run --locked ruff format --check .
 	uv run --locked mypy
 
-schema-check: schema-check-py schema-check-go
+schema-check: schema-check-py schema-check-go schema-check-parity
 
 schema-check-py:
 	@command -v uv >/dev/null 2>&1 || { echo "error: 'uv' not found in PATH" >&2; exit 1; }
@@ -67,6 +67,14 @@ schema-check-py:
 schema-check-go:
 	@command -v go >/dev/null 2>&1 || { echo "error: 'go' not found in PATH" >&2; exit 1; }
 	go run ./schema/cmd/schemacheck $(SCHEMA_DIR)
+
+schema-check-parity:
+	@command -v uv >/dev/null 2>&1 || { echo "error: 'uv' not found in PATH" >&2; exit 1; }
+	@command -v go >/dev/null 2>&1 || { echo "error: 'go' not found in PATH" >&2; exit 1; }
+	mkdir -p build
+	$(STRICT) uv run --locked python scripts/schema_check.py "$(SCHEMA_DIR)" > build/schema-check-py.out; \
+	go run ./schema/cmd/schemacheck "$(SCHEMA_DIR)" > build/schema-check-go.out; \
+	diff -u build/schema-check-py.out build/schema-check-go.out
 
 docs: docs-lint docs-links docs-spell
 

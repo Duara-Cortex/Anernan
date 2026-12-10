@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:definitions.graph",
+  "title": "Memory Graph Definitions",
+  "description": "Graph node kinds, edge schema, and shared input shapes for Anernan schemas.",
+  "$defs": {
+    "embedding": {
+      "title": "Embedding Vector",
+      "description": "Dense embedding vector and model metadata for semantic similarity search. Enforced by the hub, not by this schema: values length must equal dimension, and model_id must match the embedding model recorded on the node.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_id",
+        "dimension",
+        "values"
+      ],
+      "properties": {
+        "model_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/model_id"
+        },
+        "dimension": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Expected dimensionality of the embedding vector."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "description": "Dense embedding vector coordinates."
+        }
+      }
+    },
+    "content_hash": {
+      "title": "Content Hash",
+      "description": "SHA-256 content digest formatted as sha256:<64 lower-case hex digits>.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "fact_type": {
+      "title": "Fact Type",
+      "description": "Classification of an atomic fact statement.",
+      "type": "string",
+      "enum": [
+        "fact",
+        "decision",
+        "preference",
+        "event"
+      ]
+    },
+    "fact_text": {
+      "title": "Fact Text",
+      "description": "Atomic fact statement text. Enforced by the shim, not by this schema: the limit is 4 KiB in UTF-8 bytes; maxLength counts characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "chunk_text": {
+      "title": "Chunk Text",
+      "description": "Passage text for a document chunk. Enforced by the shim, not by this schema: the limit is 32 KiB in UTF-8 bytes; maxLength counts characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32768
+    },
+    "fact_input": {
+      "title": "Fact Input",
+      "description": "Extracted fact payload submitted in remember and ingest_document write events.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "fact_type"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/fact_text"
+        },
+        "fact_type": {
+          "$ref": "#/$defs/fact_type"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Optional subject in a subject-predicate-object triple."
+        },
+        "predicate": {
+          "type": "string",
+          "description": "Optional predicate in a subject-predicate-object triple."
+        },
+        "object": {
+          "type": "string",
+          "description": "Optional object in a subject-predicate-object triple."
+        },
+        "mentions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Optional list of canonical entity names mentioned by this fact."
+        },
+        "supersedes": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Optional ULIDs of existing facts that this fact replaces."
+        }
+      }
+    },
+    "document": {
+      "title": "Document Node",
+      "description": "A source file or conversation node.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/metadata"
+        }
+      ],
+      "required": [
+        "kind",
+        "uri",
+        "content_hash",
+        "title",
+        "model_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "document",
+          "description": "Node kind discriminator."
+        },
+        "uri": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source file path or URI."
+        },
+        "content_hash": {
+          "$ref": "#/$defs/content_hash"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable document title."
+        },
+        "text": {
+          "type": "string",
+          "description": "Optional stored document text."
+        },
+        "model_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/model_id"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "chunk": {
+      "title": "Chunk Node",
+      "description": "One passage of a document.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/metadata"
+        }
+      ],
+      "required": [
+        "kind",
+        "text",
+        "model_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "chunk",
+          "description": "Node kind discriminator."
+        },
+        "text": {
+          "$ref": "#/$defs/chunk_text"
+        },
+        "model_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/model_id"
+        },
+        "embedding": {
+          "$ref": "#/$defs/embedding"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "entity": {
+      "title": "Entity Node",
+      "description": "A named entity such as a person, project, tool, or place.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/metadata"
+        }
+      ],
+      "required": [
+        "kind",
+        "entity_type",
+        "canonical_name",
+        "aliases",
+        "model_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "entity",
+          "description": "Node kind discriminator."
+        },
+        "entity_type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Open entity category such as person, project, tool, or place."
+        },
+        "canonical_name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Canonical name of the entity."
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Alternative names or aliases for the entity; may be empty."
+        },
+        "model_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/model_id"
+        },
+        "embedding": {
+          "$ref": "#/$defs/embedding"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "fact": {
+      "title": "Fact Node",
+      "description": "One atomic statement typed as fact, decision, preference, or event.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/metadata"
+        }
+      ],
+      "required": [
+        "kind",
+        "fact_type",
+        "text",
+        "model_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fact",
+          "description": "Node kind discriminator."
+        },
+        "fact_type": {
+          "$ref": "#/$defs/fact_type"
+        },
+        "text": {
+          "$ref": "#/$defs/fact_text"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Optional subject in a subject-predicate-object triple."
+        },
+        "predicate": {
+          "type": "string",
+          "description": "Optional predicate in a subject-predicate-object triple."
+        },
+        "object": {
+          "type": "string",
+          "description": "Optional object in a subject-predicate-object triple."
+        },
+        "model_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/model_id"
+        },
+        "embedding": {
+          "$ref": "#/$defs/embedding"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "node": {
+      "title": "Graph Node",
+      "description": "Union of all four memory graph node kinds.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/document"
+        },
+        {
+          "$ref": "#/$defs/chunk"
+        },
+        {
+          "$ref": "#/$defs/entity"
+        },
+        {
+          "$ref": "#/$defs/fact"
+        }
+      ]
+    },
+    "edge": {
+      "title": "Graph Edge",
+      "description": "Directed relationship between two graph nodes. Enforced by the hub, not by this schema: allowed endpoint kinds are MENTIONS (Fact or Chunk -> Entity), DERIVED_FROM (Fact -> Document or Chunk), PART_OF (Chunk -> Document), RELATES_TO (Entity -> Entity), and SUPERSEDES (Fact -> Fact).",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/metadata"
+        }
+      ],
+      "required": [
+        "kind",
+        "source_id",
+        "target_id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "MENTIONS",
+            "DERIVED_FROM",
+            "PART_OF",
+            "RELATES_TO",
+            "SUPERSEDES"
+          ],
+          "description": "Edge relationship kind. Endpoint kinds are enforced by the hub."
+        },
+        "source_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+          "description": "Source node ULID."
+        },
+        "target_id": {
+          "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+          "description": "Target node ULID."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "relation"
+          ],
+          "properties": {
+            "kind": {
+              "const": "RELATES_TO"
+            },
+            "relation": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Relation label for RELATES_TO edges such as uses, owns, or depends_on."
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "MENTIONS",
+                "DERIVED_FROM",
+                "PART_OF",
+                "SUPERSEDES"
+              ]
+            }
+          },
+          "not": {
+            "required": [
+              "relation"
+            ]
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

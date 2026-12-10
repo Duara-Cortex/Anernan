@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "operation": "remember",
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "agent_id": "claude@laptop",
+  "scope": "project:anernan",
+  "relations": [
+    {
+      "from": "Anernan",
+      "to": "Postgres",
+      "rel": "uses"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:dead_letter",
+  "title": "Dead Letter Payload",
+  "description": "Dead-letter payload published on anernan.dead_letter capturing a write event that exhausted delivery retries.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event",
+    "reason",
+    "delivery_count",
+    "dead_lettered_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the dead-letter envelope schema."
+    },
+    "event": {
+      "type": "object",
+      "description": "Original event payload as received, deliberately not schema-validated because malformed payloads may cause dead-lettering."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Diagnostic error or reason for moving the event to the dead-letter stream."
+    },
+    "delivery_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Total number of delivery attempts before dead-lettering."
+    },
+    "dead_lettered_at": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/timestamp",
+      "description": "UTC timestamp when the event was moved to the dead-letter stream."
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:write.ingest_document",
+  "title": "Write Ingest Document Event",
+  "description": "Write event published by the shim on anernan.write when ingesting a source document, its chunks, and extracted facts. Enforced by the shim and hub, not by this schema: the 4 MiB event size limit is enforced by the shim, and ingest supports exactly one older schema_version with upcasting.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation",
+    "event_id",
+    "agent_id",
+    "scope",
+    "document",
+    "chunks"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the event schema."
+    },
+    "operation": {
+      "type": "string",
+      "const": "ingest_document",
+      "description": "Write operation discriminator."
+    },
+    "event_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "Idempotency ULID assigned by the shim before publishing."
+    },
+    "agent_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
+      "description": "Identifier of the sending agent."
+    },
+    "scope": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/scope",
+      "description": "Target scope for the ingested document, chunks, and facts."
+    },
+    "document": {
+      "title": "Document Input",
+      "description": "Source document metadata and optional content.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uri",
+        "content_hash"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source file path or URI."
+        },
+        "content_hash": {
+          "$ref": "urn:anernan:schema:definitions.graph#/$defs/content_hash"
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional human-readable document title."
+        },
+        "text": {
+          "type": "string",
+          "description": "Optional stored full document text."
+        }
+      }
+    },
+    "chunks": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Document passages with optional extracted facts.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "$ref": "urn:anernan:schema:definitions.graph#/$defs/chunk_text"
+          },
+          "facts": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "urn:anernan:schema:definitions.graph#/$defs/fact_input"
+            },
+            "description": "Optional atomic facts derived from this chunk."
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -19,10 +20,12 @@ func main() {
 		dir = os.Args[1]
 	}
 
-	if err := schema.Check(dir); err != nil {
-		fmt.Fprintf(os.Stderr, "schemacheck: %v\n", err)
+	err := schema.CheckWriter(dir, os.Stdout)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			fmt.Fprintf(os.Stderr, "error: schema directory does not exist: %s\n", dir)
+			os.Exit(2)
+		}
 		os.Exit(1)
 	}
-
-	fmt.Printf("schemacheck: %s is empty (0 schemas)\n", dir)
 }

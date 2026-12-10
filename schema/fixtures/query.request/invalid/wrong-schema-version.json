@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "agent_id": "claude@laptop",
+  "query": "Which graph store does Anernan use by default?",
+  "strategy": "hybrid",
+  "max_hops": 2,
+  "budget": 1200,
+  "current_project": "anernan"
+}

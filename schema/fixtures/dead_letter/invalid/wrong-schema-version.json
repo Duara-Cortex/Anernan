@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "event": {
+    "operation": "remember",
+    "bad_field": "unvalidated payload",
+    "nested": {
+      "anything": [1, 2, 3]
+    }
+  },
+  "reason": "Exceeded maximum delivery attempts after transient store failure.",
+  "delivery_count": 5,
+  "dead_lettered_at": "2026-12-08T12:10:00.123456Z"
+}

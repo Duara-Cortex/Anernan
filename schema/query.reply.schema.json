@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:query.reply",
+  "title": "Query Reply Event",
+  "description": "Recall reply returning either the ranked ego-graph nodes, edges, and rendered text block (status ok) or a structured error (status error). Enforced by the hub, not by this schema: embedding vectors are included on nodes only when include_vectors was true in the request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the event schema."
+    },
+    "request_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "Correlation ULID matching the originating query request."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "error"
+      ],
+      "description": "Whether the recall request succeeded or failed."
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:anernan:schema:definitions.graph#/$defs/node"
+      },
+      "description": "Ego-graph nodes returned by the query when status is ok."
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:anernan:schema:definitions.graph#/$defs/edge"
+      },
+      "description": "Ego-graph edges returned by the query when status is ok."
+    },
+    "text": {
+      "type": "string",
+      "description": "Rendered text block formatted for direct insertion into harness context when status is ok."
+    },
+    "error": {
+      "title": "Query Error",
+      "description": "Structured failure details returned when status is error.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unauthorised_scope",
+            "unsupported_version",
+            "limit_exceeded",
+            "timeout",
+            "store_unavailable",
+            "embedder_unavailable"
+          ],
+          "description": "Machine-readable failure code."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable error explanation."
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "Whether the caller may safely retry the request."
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "const": "ok"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "text"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": "error"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "nodes"
+            ]
+          },
+          {
+            "required": [
+              "edges"
+            ]
+          },
+          {
+            "required": [
+              "text"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

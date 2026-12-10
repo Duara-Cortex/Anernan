@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "operation": "remember",
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+  "agent_id": "claude@laptop",
+  "scope": "project:anernan",
+  "document": {
+    "uri": "docs/data-model.md",
+    "content_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "title": "Memory Data Model",
+    "text": "Every memory is a node in one graph."
+  },
+  "chunks": [
+    {
+      "text": "Every memory is a node in one graph: documents are sources, while facts and entities are what agents search.",
+      "facts": [
+        {
+          "text": "Every memory is represented as a node in a single graph.",
+          "fact_type": "fact",
+          "mentions": ["Anernan"]
+        }
+      ]
+    },
+    {
+      "text": "Postgres with pgvector is the default store."
+    }
+  ]
+}

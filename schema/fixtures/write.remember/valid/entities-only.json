@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "operation": "remember",
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAX",
+  "agent_id": "agy@desktop",
+  "scope": "global",
+  "entities": [
+    {
+      "canonical_name": "NATS JetStream",
+      "entity_type": "tool"
+    }
+  ]
+}

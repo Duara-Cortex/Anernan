@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "ok",
+  "nodes": [],
+  "edges": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FBB",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "RELATES_TO",
+      "source_id": "01ARZ3NDEKTSV4RRFFQ69G5FB5",
+      "target_id": "01ARZ3NDEKTSV4RRFFQ69G5FB6"
+    }
+  ],
+  "text": ""
+}

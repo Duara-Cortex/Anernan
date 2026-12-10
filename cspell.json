@@ -58,6 +58,7 @@
     "Kuzu",
     "LadybugDB",
     "Memgraph",
+    "metaschema",
     "mypy",
     "Ollama",
     "ONNX",
@@ -68,6 +69,7 @@
     "schemacheck",
     "tsvector",
     "ULID",
+    "upcasting",
     "XACK",
     "XAUTOCLAIM",
     "XREADGROUP"

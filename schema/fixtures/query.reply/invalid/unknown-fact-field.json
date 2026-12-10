@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "ok",
+  "nodes": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB7",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "kind": "fact",
+      "fact_type": "decision",
+      "text": "Anernan uses Postgres with pgvector as its default graph store.",
+      "subject": "Anernan",
+      "predicate": "uses_default_store",
+      "object": "Postgres",
+      "model_id": "bge-small-en-v1.5",
+      "extra": true
+    }
+  ],
+  "edges": [],
+  "text": ""
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 import schema_check
 
 
@@ -25,9 +26,11 @@ def _sample_schema() -> dict[str, object]:
     }
 
 
-def test_empty_dir_passes(tmp_path: Path) -> None:
-    """An empty schema directory passes with exit code 0."""
+def test_empty_dir_passes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """An empty schema directory passes with exit code 0 and parity message."""
     assert schema_check.main([str(tmp_path)]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == f"schema-check: {tmp_path} is empty (no schemas found)\n"
 
 
 def test_missing_dir_returns_two(tmp_path: Path) -> None:
@@ -91,3 +94,87 @@ def test_missing_fixtures_fail(tmp_path: Path) -> None:
 
     _write_json(tmp_path / "fixtures" / "event" / "valid" / "ok.json", {"id": "abc"})
     assert schema_check.main([str(tmp_path)]) == 1
+
+
+def test_ref_into_definitions_passes(tmp_path: Path) -> None:
+    """A schema resolving $ref into definitions/ via URN $id passes."""
+    _write_json(
+        tmp_path / "definitions" / "common.json",
+        {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "urn:anernan:schema:definitions.common",
+            "$defs": {
+                "code": {"type": "string", "pattern": "^[a-z]{3}$"},
+            },
+        },
+    )
+    _write_json(
+        tmp_path / "item.schema.json",
+        {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "urn:anernan:schema:item",
+            "type": "object",
+            "required": ["code"],
+            "properties": {
+                "code": {"$ref": "urn:anernan:schema:definitions.common#/$defs/code"},
+            },
+            "additionalProperties": False,
+        },
+    )
+    _write_json(tmp_path / "fixtures" / "item" / "valid" / "ok.json", {"code": "abc"})
+    _write_json(
+        tmp_path / "fixtures" / "item" / "invalid" / "bad.json", {"code": "123"}
+    )
+
+    assert schema_check.main([str(tmp_path)]) == 0
+
+
+def test_ref_to_unknown_definition_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A schema referencing an unknown external definition fails without network access."""
+    _write_json(
+        tmp_path / "item.schema.json",
+        {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "urn:anernan:schema:item",
+            "type": "object",
+            "properties": {
+                "code": {"$ref": "urn:anernan:schema:definitions.missing#/$defs/code"},
+            },
+            "additionalProperties": False,
+        },
+    )
+    _write_json(tmp_path / "fixtures" / "item" / "valid" / "ok.json", {})
+    _write_json(tmp_path / "fixtures" / "item" / "invalid" / "bad.json", {"extra": 1})
+
+    assert schema_check.main([str(tmp_path)]) == 1
+    captured = capsys.readouterr()
+    assert "FAIL item:" in captured.out
+
+
+def test_definitions_without_absolute_id_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A definition file in definitions/ without an absolute $id fails."""
+    _write_json(
+        tmp_path / "definitions" / "bad.json",
+        {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "definitions/bad.json",
+            "$defs": {"x": {"type": "string"}},
+        },
+    )
+    _write_json(tmp_path / "event.schema.json", _sample_schema())
+    _write_json(tmp_path / "fixtures" / "event" / "valid" / "ok.json", {"id": "abc"})
+    _write_json(tmp_path / "fixtures" / "event" / "invalid" / "empty.json", {})
+
+    assert schema_check.main([str(tmp_path)]) == 1
+    captured = capsys.readouterr()
+    assert "FAIL definitions/bad.json:" in captured.out
+
+
+def test_real_repo_schemas_pass() -> None:
+    """The repository schema/ directory passes all schema and fixture checks."""
+    repo_schema_dir = Path(__file__).resolve().parent.parent / "schema"
+    assert schema_check.main([str(repo_schema_dir)]) == 0

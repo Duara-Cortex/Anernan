@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:definitions.common",
+  "title": "Common Memory Graph Definitions",
+  "description": "Shared primitive types and provenance metadata fields for Anernan schemas.",
+  "$defs": {
+    "ulid": {
+      "title": "ULID",
+      "description": "26-character Crockford Base32 Universally Unique Lexicographically Sortable Identifier.",
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "timestamp": {
+      "title": "UTC Timestamp",
+      "description": "RFC 3339 timestamp in UTC with a literal Z suffix.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "slug": {
+      "title": "Slug",
+      "description": "Lower-case ASCII alphanumeric and hyphen identifier segment (1 to 64 characters).",
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "scope": {
+      "title": "Memory Scope",
+      "description": "Visibility and isolation key for a memory node or edge. Scope kinds are global, project:<name>, and harness:<name>; the machine: prefix is reserved and rejected in v1. Enforced by the shim and hub, not by this schema: clients lower-case input and turn spaces and underscores into - before sending.",
+      "type": "string",
+      "pattern": "^(global|(project|harness):[a-z0-9-]{1,64})$"
+    },
+    "agent_id": {
+      "title": "Agent Identifier",
+      "description": "Identifier of the agent or harness client in <harness>@<machine> form, where both segments are slugs (for example claude@laptop). Set by anernan agent add; an API key's hub record or a certificate's common name (CN) maps to it.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}@[a-z0-9-]{1,64}$"
+    },
+    "model_id": {
+      "title": "Embedding Model Identifier",
+      "description": "Identifier of the embedding model.",
+      "type": "string",
+      "minLength": 1
+    },
+    "metadata": {
+      "title": "Graph Record Metadata",
+      "description": "Common provenance and validity fields carried by every node and edge.",
+      "type": "object",
+      "required": [
+        "id",
+        "scope",
+        "created_by",
+        "created_at",
+        "valid_from",
+        "valid_to",
+        "event_id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ulid",
+          "description": "Unique ULID assigned by the hub for this node or edge."
+        },
+        "scope": {
+          "$ref": "#/$defs/scope",
+          "description": "Single scope owning this node or edge."
+        },
+        "created_by": {
+          "$ref": "#/$defs/agent_id",
+          "description": "Agent that created this record."
+        },
+        "created_at": {
+          "$ref": "#/$defs/timestamp",
+          "description": "Hub UTC timestamp when this record was created."
+        },
+        "valid_from": {
+          "$ref": "#/$defs/timestamp",
+          "description": "UTC timestamp from which this record is valid."
+        },
+        "valid_to": {
+          "description": "UTC timestamp when this record stopped being current, or null while current.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_id": {
+          "$ref": "#/$defs/ulid",
+          "description": "ULID of the write event that created this record."
+        }
+      }
+    }
+  }
+}

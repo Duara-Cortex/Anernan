@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "ok",
+  "nodes": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FB4",
+      "scope": "project:anernan",
+      "created_by": "claude@laptop",
+      "created_at": "2026-12-08T10:00:00Z",
+      "valid_from": "2026-12-08T10:00:00Z",
+      "valid_to": null,
+      "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+      "kind": "chunk",
+      "text": "Postgres + pgvector is the default store.",
+      "model_id": "bge-small-en-v1.5",
+      "embedding": {
+        "model_id": "bge-small-en-v1.5",
+        "values": [0.12, -0.34, 0.56]
+      }
+    }
+  ],
+  "edges": [],
+  "text": ""
+}

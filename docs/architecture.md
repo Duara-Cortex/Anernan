@@ -1,7 +1,9 @@
 # Architecture
 
-Anernan is one central memory hub shared by every harness on every machine. None of the hub workers, adapters, Skill,
-MCP tools or CLI commands are built yet; Phase 1 (contracts and schemas) is not complete.
+Anernan is one central memory hub shared by every harness on every machine. The event schemas, fixtures, and the two
+schema checkers now exist (see [schema/README.md](../schema/README.md)), while the rest of Phase 1 (contracts and
+adapter protocols) is not complete, and the hub workers, adapters, Skill, MCP tools, and CLI commands are still not
+built.
 
 ## Topology
 
@@ -15,28 +17,29 @@ because they are plain queue consumers.
   (Linux, macOS and Windows on x86 and ARM), so a client needs nothing else installed.
 - **Hub workers:** ingest and query workers ship as a Python package inside the hub's containers, built with `uv`, where
   the embedding and graph libraries are needed.
-- **Shared contract:** the Go clients and Python workers share only the versioned JSON event schemas in `schema/` (exact
-  event schema fields are to be defined in Phase 1).
+- **Shared contract:** the Go clients and Python workers share only the JSON event schemas in
+  [schema/README.md](../schema/README.md).
 
 ## Write Path
 
-A write is an event on the queue, and the ingest worker applies each event once even if it is delivered twice. Exact
-event schema fields are to be defined in Phase 1.
+A write is an event on the queue, and the ingest worker applies each event once even if it is delivered twice (see
+[schema/README.md](../schema/README.md) for the event schemas).
 
 1. The harness calls `remember` or `ingest_document` (planned, not yet built) with facts, entities, relations and a
    scope. Extraction already happened in the harness, guided by the Skill.
-2. The shim validates the payload against the versioned event schema (to be defined in Phase 1), adds an `event_id`
-   (ULID) and its agent id, publishes to `anernan.write.<scope>`, and returns the event id at once.
+2. The shim validates the payload against the [event schema](../schema/README.md), adds an `event_id` (ULID) and its
+   `agent_id`, publishes to `anernan.write` (with the `scope` carried in the payload), and returns the event id at once.
 3. The broker holds the event durably until the ingest worker acknowledges it.
 4. The ingest worker looks up `event_id` in the `events` table; a known id is acknowledged and skipped.
-5. It checks the agent may write to that scope, then resolves entities: exact name or alias first, then embedding
-   similarity above a threshold, else a new entity.
+5. It checks the agent may write to that scope, then resolves entities within the event's scope plus `global`: exact name
+   or alias first, then embedding similarity above a threshold, else a new entity in the event's scope (`global` facts
+   never link to `project` or `harness` entities).
 6. It embeds new facts and chunks, writes nodes and edges in one transaction, and applies supersession.
-7. It publishes `anernan.changed.<scope>` with the new and superseded ids, then acknowledges the write.
+7. It publishes `anernan.changed` with the scope, new ids, and superseded ids, then acknowledges the write.
 
-An event that fails 5 times (configurable) moves to a dead-letter stream; `anernan admin dlq` (planned, not yet built)
-lists and replays them. All three brokers deliver at least once and none guarantees global order, so supersession
-compares hub receive times, not arrival order.
+An event that fails 5 times (configurable) moves to the dead-letter stream `anernan.dead_letter`;
+`anernan admin dead-letter` (planned, not yet built) lists and replays them. All three brokers deliver at least once
+and none guarantees global order, so supersession compares hub receive times, not arrival order.
 
 ## Queue Adapter
 
@@ -45,11 +48,11 @@ The queue adapter is one Python protocol: `publish`, `subscribe` (with ack and n
 
 | Need | NATS JetStream | Redis Streams | RabbitMQ |
 | :--- | :--- | :--- | :--- |
-| Durable writes | Stream on `anernan.write.>` | Stream `anernan:write` | Durable quorum queue |
+| Durable writes | Stream on `anernan.write` | Stream `anernan:write` | Durable quorum queue |
 | Competing workers | Durable pull consumer | Consumer group, `XREADGROUP` | Several consumers on one queue |
 | Ack and redelivery | `ack`, `nak`, `max_deliver` | `XACK`, `XAUTOCLAIM` | `basic.ack`, `basic.nack` |
-| Dead letter | Max-deliveries advisory, then a DLQ stream | Move after N claims | Dead-letter exchange |
-| Change fan-out | Subjects `anernan.changed.<scope>` | Stream read without a group | Topic exchange |
+| Dead letter | Max-deliveries advisory, then dead-letter stream `anernan.dead_letter` | Move after N claims | Dead-letter exchange |
+| Change fan-out | Change fan-out on subject `anernan.changed` | Stream read without a group | Topic exchange |
 | Request-reply | Core request with inbox | Request stream plus per-client reply key | Direct reply-to |
 
 ## Graph Store Adapter
@@ -61,7 +64,7 @@ adapter method signatures beyond their names are to be defined in Phase 1:
 - `seen_event(id)` and `record_event(event)` give idempotency.
 - `upsert(nodes, edges)` and `supersede(old_id, new_id, at)` run in one transaction.
 - `seed_vector`, `seed_keyword` and `seed_entities` return seed candidates within the allowed scopes.
-- `expand(seeds, k, fanout, scopes, as_of)` returns the ego graph's nodes and edges.
+- `expand(seeds, max_hops, fanout, scopes, as_of)` returns the ego graph's nodes and edges.
 
 Ranking, trimming and rendering stay in the query worker, so scoring is identical on every store; only the candidate
 sets can differ.
@@ -103,18 +106,20 @@ model remains an open question.
 
 `recall` (planned, not yet built) returns a small connected subgraph around the best seeds, not a flat list of hits.
 
-1. The shim sends a request on `anernan.query` with query text, `k` (default 2 hops), a token budget, and optional
-   `seed_ids` and `as_of`. Scopes come from the agent's key and current project.
+1. The shim sends a request on `anernan.query` with query text, `max_hops` (default `2`, maximum `4`), a token `budget`
+   (default `2,000`, maximum `16,000`), optional `include_vectors` (default `false`), and optional `seed_ids` and
+   `as_of`. Scopes come from the agent's key and current project.
 2. **Seeds:** given `seed_ids` are used as they are. Otherwise the query worker takes the top 20 by vector similarity
    and the top 20 by full-text rank, fuses them with reciprocal rank fusion, and keeps 5. Entities whose name or alias
    appears in the query join the seeds.
-3. **Expand:** the store adapter walks current edges in allowed scopes up to `k` hops, keeping at most 25 neighbours
-   per node so popular entities do not flood the result.
+3. **Expand:** the store adapter walks current edges in allowed scopes up to `max_hops` hops, keeping at most 25
+   neighbours per node so popular entities do not flood the result.
 4. **Rank:** personalised PageRank on that subgraph (using NetworkX in the query worker), restarting at the seeds, blended
    with similarity to the query and recency.
 5. **Trim:** drop the lowest scores until the rendered text fits the budget, keeping the path from each kept node to its
    seed.
-6. **Reply:** nodes, edges and a rendered text block the harness can drop straight into context.
+6. **Reply:** `status` (`"ok"` or `"error"`), returning nodes (vectors included only when `include_vectors` is `true`),
+   edges, and a rendered text block the harness can drop straight into context, or a structured `error` object.
 
 ### Seed Strategies
 
@@ -143,7 +148,7 @@ Starting values (to tune against an evaluation set):
   tau   = 30 days
 ```
 
-Seed count, fan-out cap and `k` are settings, not constants.
+Seed count, fan-out cap and `max_hops` (default `2`, maximum `4`) are bounded settings, not constants.
 
 ## MCP Tools and the Skill
 
@@ -152,11 +157,11 @@ argument types are to be defined in Phase 1.
 
 | Tool | Status | Input | Returns |
 | :--- | :--- | :--- | :--- |
-| `recall` | Planned, not yet built | `query`, `strategy`, `k`, `budget`, `seed_ids`, `as_of` | Ego graph plus rendered context |
-| `remember` | Planned, not yet built | `facts`, `entities`, `relations`, `scope`, `supersedes` | Event id, accepted |
+| `recall` | Planned, not yet built | `query`, `strategy`, `max_hops`, `budget`, `include_vectors`, `seed_ids`, `as_of` | Ego graph plus rendered context |
+| `remember` | Planned, not yet built | `facts` (each with optional `supersedes`), `entities`, `relations`, `scope` | Event id, accepted |
 | `ingest_document` | Planned, not yet built | `path` or URI, `chunks` with extracted facts, `scope` | Event id, accepted |
-| `forget` | Planned, not yet built | `node id`, `reason` | Event id; sets `valid_to`, never hard-deletes |
-| `neighbours` | Planned, not yet built | `node id`, `k` | Ego graph around a known node |
+| `forget` | Planned, not yet built | `node_id`, `reason` | Event id; sets `valid_to`, never hard-deletes |
+| `neighbours` | Planned, not yet built | `node_id`, `max_hops` | Ego graph around a known node |
 | `memory_status` | Planned, not yet built | none | Broker and hub health, write lag, the agent's scopes |
 
 The shim also subscribes to `anernan.changed` for its scopes, so a later version can surface changes as MCP resource
@@ -171,7 +176,8 @@ its rules or instructions file. It covers:
 - **How to extract:** one claim per fact, subject–predicate–object when clear, canonical entity names, and the narrowest
   fitting scope.
 - **When to supersede or forget:** when the user corrects something or a fact stops being true.
-- **Budget:** keep a recall to a small token budget by default and ask for more only when needed.
+- **Budget:** keep a recall to a small token budget (default 2,000, max 16,000) by default and ask for more only when
+  needed.
 
 ## Build Plan
 
@@ -183,19 +189,20 @@ Build contracts first, then one broker end to end, then widen.
 3. **Other backends:** Redis Streams and RabbitMQ adapters, then FalkorDB, LadybugDB, ArcadeDB and Memgraph, then the
    Ollama and hosted embedders, each passing the same contract tests.
 4. **Search quality:** entity resolution, PageRank ranking, budget trimming and a small evaluation set to tune weights.
-5. **Auth and install:** API-key and mTLS modes, `install` and `join`, the Skill for AGY and other harnesses.
+5. **Auth and install:** API-key and mutual TLS modes, `install` and `join`, the Skill for AGY and other harnesses.
 6. **Documents:** `ingest_document`, chunking and `DERIVED_FROM` links.
 
 ## Open Questions
 
-The embedding model choice is open, alongside these six design questions:
+Per-machine scopes are not in v1, and the `machine:` prefix is reserved and rejected (see
+[schema/README.md](../schema/README.md#contract-rules)). The embedding model choice is open, alongside these five design
+questions:
 
 - Which default local embedding model and dimension, given the hub's hardware?
 - Which machine hosts the hub, and how is Postgres backed up?
 - Should clients buffer writes in a local outbox when the broker is unreachable?
 - Are superseded facts ever pruned, or kept forever?
-- Who reviews the dead-letter queue, and how often?
-- Is a per-machine scope needed later for host-specific facts?
+- Who reviews the dead-letter stream, and how often?
 
 ## What is removed
 
@@ -209,7 +216,7 @@ same suite against every broker and store adapter.
 | :--- | :--- | :--- |
 | FastAPI REST API (`app/routers`) | Login, upload, approve, reject and search endpoints | MCP shim tools over the queue |
 | SQLite in WAL mode (`app/orm`) | `users` and `documents` tables, tags as JSON | Postgres graph schema |
-| JWT login and `create_user` script | Username/password tokens; a dev secret hardcoded in `authorisation.py` | Per-agent API keys or mTLS |
+| JWT login and `create_user` script | Username/password tokens; a dev secret hardcoded in `authorisation.py` | Per-agent API keys or mutual TLS |
 | Admin approval queue | Files wait in `vault/quarantine` until an admin moves them to `vault/active` | Direct writes; supersession and `forget` handle corrections |
 | Search | SQL `LIKE` over filename, summary, folder and tags | Ego-graph search |
 | React/Vite UI and client-side parsing | Described in the README; no frontend code in the repo | Nothing; the harness does extraction |
@@ -224,10 +231,10 @@ Every layer of the stack changes; the embedding model is the one choice still op
 | Interface | FastAPI REST | Go MCP shim (official Go MCP SDK) over the queue | Harness-native, no HTTP client code in agents |
 | Transport | HTTP uploads | Adapter for NATS JetStream, Redis Streams or RabbitMQ | Durable, asynchronous, works across machines |
 | Storage | SQLite in WAL mode, tags as JSON | Store adapter: Postgres + pgvector (default), FalkorDB, LadybugDB, ArcadeDB or Memgraph | Graph, vectors and text in one store; many writers |
-| Search | SQL `LIKE` | Per-query seed strategy, k-hop expansion, personalised PageRank | Relevant and connected context |
+| Search | SQL `LIKE` | Per-query seed strategy, multi-hop expansion, personalised PageRank | Relevant and connected context |
 | Graph maths | None | NetworkX on the small subgraph in the query worker | Subgraphs are small; easy to swap later |
 | Embeddings | None | Embedder adapter: local model (default), Ollama or hosted API | Model choice is an open question |
 | Extraction | Client-side parsing (planned) | The harness's own model, guided by the Skill | No LLM needed on the hub |
-| Auth | JWT with bcrypt passwords | Per-agent API keys or mTLS | Clients are machines and agents, not people |
+| Auth | JWT with bcrypt passwords | Per-agent API keys or mutual TLS | Clients are machines and agents, not people |
 | Database access | SQLAlchemy ORM, `create_all` | Each store adapter owns its migrations (Alembic for Postgres) | Explicit, versioned schema changes |
 | Packaging | `requirements.txt`, run by hand | `uv`-built workers in Docker Compose on the hub; Go binaries for clients | One-command install on any OS |

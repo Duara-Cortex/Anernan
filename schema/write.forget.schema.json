@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:write.forget",
+  "title": "Write Forget Event",
+  "description": "Write event published by the shim on anernan.write to mark an existing memory node as no longer current. Enforced by the hub, not by this schema: forgetting a node always closes its edges by setting valid_to; forgetting a document also closes its chunks and the facts derived only from it; entities and other facts are not touched; nothing is hard-deleted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation",
+    "event_id",
+    "agent_id",
+    "scope",
+    "node_id",
+    "reason"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the event schema."
+    },
+    "operation": {
+      "type": "string",
+      "const": "forget",
+      "description": "Write operation discriminator."
+    },
+    "event_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "Idempotency ULID assigned by the shim before publishing."
+    },
+    "agent_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
+      "description": "Identifier of the sending agent."
+    },
+    "scope": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/scope",
+      "description": "Target scope containing the node to forget."
+    },
+    "node_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "ULID of the node to mark as invalid by setting valid_to."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reason why the node is being forgotten."
+    }
+  }
+}
