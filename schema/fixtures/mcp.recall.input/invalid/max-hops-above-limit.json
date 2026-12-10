@@ -1,0 +1,4 @@
+{
+  "query": "stores",
+  "max_hops": 5
+}

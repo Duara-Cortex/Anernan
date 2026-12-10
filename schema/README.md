@@ -3,14 +3,16 @@
 This directory defines the JSON Schema (Draft 2020-12) contracts shared by the Go client tools and Python hub workers,
 together with valid and invalid fixture suites. The Go schema checker lives in `schema/` (`check.go`,
 `cmd/schemacheck/`), and the Python schema checker lives in [`scripts/schema_check.py`](../scripts/schema_check.py);
-the runtime shim, CLI commands, and hub workers are planned and not yet built.
+the connector (the local MCP server on each machine), CLI commands, and hub workers are planned and not yet built.
 
 ## Layout and Naming Conventions
 
-- `definitions/` — shared Draft 2020-12 definition files (`common.json`, `graph.json`), preloaded into a local offline
-  registry keyed by each file's absolute `$id` URN.
+- `definitions/` — shared Draft 2020-12 definition files (`common.json`, `graph.json`, `tool.json`), preloaded into a
+  local offline registry keyed by each file's absolute `$id` URN.
 - `<name>.schema.json` — top-level event schemas placed directly in `schema/` (for example `write.remember.schema.json`,
   `dead_letter.schema.json`), with no version number in file names, `$id` URNs, or broker names.
+- `mcp.<tool>.input.schema.json` and `mcp.<tool>.output.schema.json` — MCP tool schemas (see
+  [MCP Tool Schemas](#mcp-tool-schemas)).
 - `$id` URNs — top-level event schemas use `urn:anernan:schema:<name>` (such as `urn:anernan:schema:write.remember`);
   definition files use `urn:anernan:schema:definitions.common` and `urn:anernan:schema:definitions.graph`. Cross-file
   `$ref` values are absolute URNs; same-file refs remain `#/$defs/...`.
@@ -27,6 +29,8 @@ Defined in [`definitions/common.json`](definitions/common.json):
 - `scope`: `global`, `project:<slug>`, or `harness:<slug>` (`^(global|(project|harness):[a-z0-9-]{1,64})$`).
 - `agent_id`: `<harness>@<machine>` where both segments are slugs (`^[a-z0-9-]{1,64}@[a-z0-9-]{1,64}$`).
 - `model_id`: non-empty string identifying the embedding model.
+- `error`: `{code, message, retryable}`, the failure object shared by `query.reply` and every MCP tool output.
+- `strategy`, `max_hops` and `budget`: shared by `query.request` and the `recall` and `neighbours` tool inputs.
 
 Every graph node and edge includes these seven metadata fields from `definitions/common.json`:
 
@@ -93,10 +97,39 @@ every closed object level:
 | [`write.remember.schema.json`](write.remember.schema.json) | `schema_version`, `operation` (`"remember"`), `event_id`, `agent_id`, `scope` (plus at least one of `facts`, `entities`, `relations`) | `facts` (`maxItems: 500`, each item may carry `supersedes`), `entities` (`maxItems: 500`), `relations` (`maxItems: 500`, items `{from, to, relation}`) |
 | [`write.ingest_document.schema.json`](write.ingest_document.schema.json) | `schema_version`, `operation` (`"ingest_document"`), `event_id`, `agent_id`, `scope`, `document` (`uri`, `content_hash`), `chunks` (`text`) | `document.title`, `document.text`, `chunks[].facts` (`maxItems: 500`) |
 | [`write.forget.schema.json`](write.forget.schema.json) | `schema_version`, `operation` (`"forget"`), `event_id`, `agent_id`, `scope`, `node_id`, `reason` | — |
-| [`query.request.schema.json`](query.request.schema.json) | `schema_version`, `request_id`, `agent_id` (plus at least one of `query`, `seed_ids`) | `query`, `strategy` (default `"hybrid"`), `max_hops` (`1`–`4`, default `2`), `budget` (`1`–`16000`, default `2000`), `include_vectors` (default `false`), `seed_ids`, `as_of`, `current_project` |
+| [`query.request.schema.json`](query.request.schema.json) | `schema_version`, `request_id`, `agent_id` (plus at least one of `query`, `seed_ids`) | `query`, `strategy` (default `"hybrid"`), `max_hops` (`1`–`4`, default `2`), `budget` (`1`–`16000`, default `2000`), `include_vectors` (default `false`), `include_history` (default `false`), `seed_ids`, `as_of`, `current_project` |
 | [`query.reply.schema.json`](query.reply.schema.json) | `schema_version`, `request_id`, `status` (`"ok"` or `"error"`); `"ok"` requires `nodes`, `edges`, `text` and forbids `error`; `"error"` requires `error` (`code`, `message`, `retryable`) and forbids `nodes`, `edges`, `text` | `nodes`, `edges`, `text`, `error` (determined by `status`) |
 | [`changed.schema.json`](changed.schema.json) | `schema_version`, `event_id`, `scope`, `new_ids`, `superseded_ids` | — |
 | [`dead_letter.schema.json`](dead_letter.schema.json) | `schema_version`, `reason`, `delivery_count`, `dead_lettered_at`, and exactly one of `event` (a JSON object) or `raw_payload` (text, when the payload is not a JSON object) | — |
+
+## MCP Tool Schemas
+
+The connector, the local MCP server on each machine, serves six tools. Each has an input and an output schema in
+`schema/`, named `mcp.<tool>.input.schema.json` and `mcp.<tool>.output.schema.json`, with `$id`
+`urn:anernan:schema:mcp.<tool>.input` and `urn:anernan:schema:mcp.<tool>.output`. Tool schemas carry no
+`schema_version`: the connector adds `schema_version`, `agent_id` and its own ids when it turns a tool call into a
+broker event, and it applies the input defaults.
+
+| Tool | Input fields | Output on success | Broker event |
+| :--- | :--- | :--- | :--- |
+| `recall` | `query` or `seed_ids` (at least one), `strategy`, `max_hops`, `budget`, `include_vectors`, `include_history`, `as_of` | `nodes`, `edges`, `text` | `query.request`, answered by `query.reply` |
+| `neighbours` | `node_id` (required), `max_hops` | `nodes`, `edges`, `text` | `query.request` with `strategy` `"explicit"` and `seed_ids` `[node_id]` |
+| `remember` | `scope` (required), at least one of `facts` (each may carry `supersedes`), `entities`, `relations` | `event_id`, `accepted: true` | `write.remember` |
+| `ingest_document` | `scope`, `uri`, `text`, `chunks` (all required), `title` | `event_id`, `accepted: true` | `write.ingest_document` |
+| `forget` | `node_id`, `reason`, `scope` (all required) | `event_id`, `accepted: true` | `write.forget` |
+| `memory_status` | none | `agent_id`, `scopes`, `broker.healthy`, `hub.healthy`, `write_lag` (`null` when unknown) | Later work |
+
+Every output carries `status` (`"ok"` or `"error"`). On `"error"` it carries only the shared `error` object from
+`definitions/common.json` (`code`, `message`, `retryable`), the same object as in `query.reply`. The shared output
+shapes live in `definitions/tool.json`.
+
+- `ingest_document` takes the document as `uri` plus `text`; the connector computes `content_hash` from `text` and never
+  reads local files. A `path` input could be added later as an optional field if a real need appears.
+- How the connector gets hub health and write lag for `memory_status` is later work; the likely design is a status
+  request riding `anernan.query` as a separate request type, so no new broker name is needed.
+- MCP clients cannot resolve `urn:anernan:schema:` references, so the connector must inline the shared definitions when
+  it serves these schemas. Some harnesses may also reject a top-level `anyOf` in a tool input (`recall`, `remember`);
+  that is not yet checked.
 
 ## Contract Rules
 
@@ -130,15 +163,15 @@ every closed object level:
 
 ## Rules Enforced Outside the Schema
 
-JSON Schema Draft 2020-12 cannot express cross-record or UTF-8 byte-level constraints, so the shim and hub enforce:
+JSON Schema Draft 2020-12 cannot express cross-record or UTF-8 byte-level constraints, so the connector and hub enforce:
 
 - **Edge endpoint kinds:** `MENTIONS` (`Fact`/`Chunk` -> `Entity`), `DERIVED_FROM` (`Fact` -> `Document`/`Chunk`),
   `PART_OF` (`Chunk` -> `Document`), `RELATES_TO` (`Entity` -> `Entity`), `SUPERSEDES` (`Fact` -> `Fact`).
 - **Embedding consistency:** `embedding.values` length must equal `embedding.dimension`, and `embedding.model_id` must
   match the node's `model_id`.
-- **Byte limits:** The shim enforces UTF-8 byte caps of 4 KiB on `fact_text`, 32 KiB on `chunk_text`, and 4 MiB on any
-  complete event payload (`maxLength` in JSON Schema counts characters rather than UTF-8 bytes; array caps are 500 items
-  per array).
+- **Byte limits:** The connector enforces UTF-8 byte caps of 4 KiB on `fact_text`, 32 KiB on `chunk_text`, and 4 MiB on
+  any complete event payload (`maxLength` in JSON Schema counts characters rather than UTF-8 bytes; array caps are 500
+  items per array).
 - **Scope normalisation:** Clients lower-case scope inputs and turn spaces and underscores into `-` before sending.
 - **Entity-scope resolution:** Entity resolution matches the event's own `scope` plus `global`; new entities are created
   in the event's `scope`; `global` facts never link to `project` or `harness` entities.
@@ -153,7 +186,7 @@ JSON Schema Draft 2020-12 cannot express cross-record or UTF-8 byte-level constr
 
 ## Still Unconfirmed
 
-The following details remain provisional and await confirmation before worker and shim implementation:
+The following details remain provisional and await confirmation before worker and connector implementation:
 
 - The `operation` discriminator field on write events (`remember`, `ingest_document`, `forget`).
 - `from` and `to` field names on `write.remember` relation inputs.

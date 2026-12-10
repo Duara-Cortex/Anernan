@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:mcp.neighbours.input",
+  "title": "Neighbours Tool Input",
+  "description": "Input of the neighbours MCP tool: the ego graph around a known node. The connector sends it as a query.request with strategy explicit and seed_ids [node_id], so it needs no broker schema of its own.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "node_id"
+  ],
+  "properties": {
+    "node_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "ULID of the node to expand around."
+    },
+    "max_hops": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/max_hops"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "status": "error",
+  "error": {
+    "code": "invalid_request",
+    "message": "facts[0].text is empty.",
+    "retryable": false
+  }
+}

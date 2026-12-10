@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:mcp.memory_status.input",
+  "title": "Memory Status Tool Input",
+  "description": "Input of the memory_status MCP tool: it takes no arguments.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}

@@ -1,0 +1,9 @@
+{
+  "status": "error",
+  "event_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "error": {
+    "code": "store_unavailable",
+    "message": "Graph store connection timed out.",
+    "retryable": true
+  }
+}

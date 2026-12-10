@@ -47,40 +47,7 @@
       "description": "Rendered text block formatted for direct insertion into harness context when status is ok."
     },
     "error": {
-      "title": "Query Error",
-      "description": "Structured failure details returned when status is error.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "code",
-        "message",
-        "retryable"
-      ],
-      "properties": {
-        "code": {
-          "type": "string",
-          "enum": [
-            "invalid_request",
-            "unauthorised_scope",
-            "unsupported_version",
-            "limit_exceeded",
-            "timeout",
-            "broker_unavailable",
-            "store_unavailable",
-            "embedder_unavailable"
-          ],
-          "description": "Machine-readable failure code."
-        },
-        "message": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Human-readable error explanation."
-        },
-        "retryable": {
-          "type": "boolean",
-          "description": "Whether the caller may safely retry the request."
-        }
-      }
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/error"
     }
   },
   "oneOf": [

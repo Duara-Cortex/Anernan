@@ -52,14 +52,14 @@
     },
     "fact_text": {
       "title": "Fact Text",
-      "description": "Atomic fact statement text. Enforced by the shim, not by this schema: the limit is 4 KiB in UTF-8 bytes; maxLength counts characters.",
+      "description": "Atomic fact statement text. Enforced by the connector, not by this schema: the limit is 4 KiB in UTF-8 bytes; maxLength counts characters.",
       "type": "string",
       "minLength": 1,
       "maxLength": 4096
     },
     "chunk_text": {
       "title": "Chunk Text",
-      "description": "Passage text for a document chunk. Enforced by the shim, not by this schema: the limit is 32 KiB in UTF-8 bytes; maxLength counts characters.",
+      "description": "Passage text for a document chunk. Enforced by the connector, not by this schema: the limit is 32 KiB in UTF-8 bytes; maxLength counts characters.",
       "type": "string",
       "minLength": 1,
       "maxLength": 32768
@@ -370,6 +370,87 @@
         }
       ],
       "unevaluatedProperties": false
+    },
+    "entity_input": {
+      "title": "Entity Input",
+      "description": "An entity named by a harness in a remember call.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonical_name",
+        "entity_type"
+      ],
+      "properties": {
+        "canonical_name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Canonical name of the entity."
+        },
+        "entity_type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Open entity category such as person, project, tool, or place."
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Optional alternative names for the entity."
+        }
+      }
+    },
+    "relation_input": {
+      "title": "Relation Input",
+      "description": "A relation between two entities named by a harness in a remember call.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "relation"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Canonical name of the source entity."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Canonical name of the target entity."
+        },
+        "relation": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Relation label such as uses, owns, or depends_on."
+        }
+      }
+    },
+    "chunk_input": {
+      "title": "Chunk Input",
+      "description": "One chunk of a document with the facts extracted from it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "urn:anernan:schema:definitions.graph#/$defs/chunk_text"
+        },
+        "facts": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "urn:anernan:schema:definitions.graph#/$defs/fact_input"
+          },
+          "description": "Optional atomic facts derived from this chunk."
+        }
+      }
     }
   }
 }

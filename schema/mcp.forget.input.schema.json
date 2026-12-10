@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anernan:schema:mcp.forget.input",
+  "title": "Forget Tool Input",
+  "description": "Input of the forget MCP tool. The connector publishes it as a write.forget event on anernan.write. The connector adds schema_version, agent_id and its own ids before publishing; this input carries none of them. Forget is a soft close: it sets valid_to and deletes nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "node_id",
+    "reason",
+    "scope"
+  ],
+  "properties": {
+    "node_id": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/ulid",
+      "description": "ULID of the node to mark as invalid by setting valid_to."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reason why the node is being forgotten."
+    },
+    "scope": {
+      "$ref": "urn:anernan:schema:definitions.common#/$defs/scope",
+      "description": "Scope of the node to forget, as recall returned it."
+    }
+  }
+}
