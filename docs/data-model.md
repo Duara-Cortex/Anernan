@@ -60,16 +60,19 @@ The following graph mutation rules are documented in
 
 - **Supersession:** Each `fact_input` entry may carry its own `supersedes` list of existing fact ULIDs (replacing the
   earlier top-level `supersedes` field). In addition, the hub supersedes an existing current fact whenever a new fact
-  shares its `subject`, `predicate`, and `scope`. The old fact gets `valid_to` set and a `SUPERSEDES` edge; nothing is
-  deleted. Because all three queue brokers deliver at least once and none guarantees global order, supersession compares
-  hub receive times rather than arrival order. Recall returns current facts unless asked for `as_of` or history.
-- **Forget cascade:** `forget` (planned, not yet built) sets `valid_to` and never hard-deletes. Forgetting any node
+  shares its `subject`, `predicate`, and `scope`. The old fact gets `valid_to` set and a `SUPERSEDES` edge; supersession
+  deletes nothing. Because all three queue brokers deliver at least once and none guarantees global order,
+  supersession compares hub receive times rather than arrival order. Recall returns current facts unless asked for
+  `as_of` or history.
+- **Forget cascade:** `forget` (planned, not yet built) is a soft close: it sets `valid_to`. Forgetting any node
   always closes its connected edges; forgetting a `Document` also closes its `Chunk` nodes and the `Fact` nodes derived
   only from it, leaving `Entity` nodes and other facts untouched.
 - **Entity scope:** Entity resolution matches the event's own `scope` plus `global`; new entities are created in the
   event's `scope`; `global` facts never link to `project` or `harness` entities.
 
-Whether superseded facts are ever pruned or kept forever remains an open question.
+Memory must also be removable: a separate hard delete (purge) and the removal of unimportant or incorrect facts are
+required and planned for Phase 5. The pruning question is partly answered: removal is required, but the retention rule
+is still open.
 
 ## Postgres Mapping and Shared Schema
 

@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "raw_payload": 42,
+  "reason": "Payload is not a JSON object.",
+  "delivery_count": 5,
+  "dead_lettered_at": "2026-12-08T12:10:00Z"
+}

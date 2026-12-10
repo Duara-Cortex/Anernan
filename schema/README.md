@@ -96,7 +96,7 @@ every closed object level:
 | [`query.request.schema.json`](query.request.schema.json) | `schema_version`, `request_id`, `agent_id` (plus at least one of `query`, `seed_ids`) | `query`, `strategy` (default `"hybrid"`), `max_hops` (`1`–`4`, default `2`), `budget` (`1`–`16000`, default `2000`), `include_vectors` (default `false`), `seed_ids`, `as_of`, `current_project` |
 | [`query.reply.schema.json`](query.reply.schema.json) | `schema_version`, `request_id`, `status` (`"ok"` or `"error"`); `"ok"` requires `nodes`, `edges`, `text` and forbids `error`; `"error"` requires `error` (`code`, `message`, `retryable`) and forbids `nodes`, `edges`, `text` | `nodes`, `edges`, `text`, `error` (determined by `status`) |
 | [`changed.schema.json`](changed.schema.json) | `schema_version`, `event_id`, `scope`, `new_ids`, `superseded_ids` | — |
-| [`dead_letter.schema.json`](dead_letter.schema.json) | `schema_version`, `event`, `reason`, `delivery_count`, `dead_lettered_at` | — |
+| [`dead_letter.schema.json`](dead_letter.schema.json) | `schema_version`, `reason`, `delivery_count`, `dead_lettered_at`, and exactly one of `event` (a JSON object) or `raw_payload` (text, when the payload is not a JSON object) | — |
 
 ## Contract Rules
 
@@ -122,11 +122,11 @@ every closed object level:
 9. **Entity scope:** Entity resolution matches the event's own `scope` plus `global`; new entities are created in the
    event's `scope`; `global` facts never link to `project` or `harness` entities.
 10. **Forget rule:** Forgetting a node sets `valid_to` on that node and always closes its edges; forgetting a `document`
-    also closes its `chunk` nodes and the `fact` nodes derived only from it. Entities and other facts are untouched, and
-    nothing is hard-deleted.
+    also closes its `chunk` nodes and the `fact` nodes derived only from it. Entities and other facts are untouched.
+    Forget is a soft close; a separate hard delete (purge) is required and planned for Phase 5.
 11. **Query reply errors:** `query.reply` carries `status` (`"ok"` or `"error"`) and structured `error` codes
-    (`invalid_request`, `unauthorised_scope`, `unsupported_version`, `limit_exceeded`, `timeout`, `store_unavailable`,
-    `embedder_unavailable`).
+    (`invalid_request`, `unauthorised_scope`, `unsupported_version`, `limit_exceeded`, `timeout`, `broker_unavailable`,
+    `store_unavailable`, `embedder_unavailable`).
 
 ## Rules Enforced Outside the Schema
 

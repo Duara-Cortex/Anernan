@@ -9,14 +9,16 @@ each harness when to remember and when to recall.
 
 ## Status
 
-This repository is undergoing a redesign to the Shared Memory Hub. The event schemas, fixtures, and the two schema
-checkers now exist (see [schema/README.md](schema/README.md)), while the rest of Phase 1 (contracts and adapter
-protocols) is not complete, and the hub workers, adapters, Skill, MCP tools, and CLI commands are still not built.
+This repository is undergoing a redesign to the Shared Memory Hub. The event schemas, fixtures, the two schema
+checkers (see [schema/README.md](schema/README.md)) and the adapter protocols in `hub/queue/`, `hub/store/` and
+`hub/embed/` now exist, while the rest of Phase 1 (contracts) is not complete, and the hub workers, adapters, Skill,
+MCP tools, and CLI commands are still not built.
 
 What exists today:
 
 - The target repository folder skeleton
 - Stub `main` packages in `shim/` and `cli/`
+- The async adapter protocols for the queue broker, graph store and embedder (`hub/*/protocol.py`)
 - The `make` targets (`build`, `test`, `lint`, `schema-check`, `docs`, `integration`, `package`) and CI workflows
   described in [CONTRIBUTING.md](CONTRIBUTING.md)
 
@@ -45,9 +47,9 @@ flowchart LR
 - `shim/` — Go: local MCP server, one per machine
 - `hub/ingest/` — ingest worker
 - `hub/query/` — query worker (seeds, expansion, ranking)
-- `queue/` — adapter protocol + `nats.py`, `redis.py`, `rabbitmq.py`
-- `store/` — adapter protocol + `postgres`, `falkordb`, `ladybug`, `arcadedb`, `memgraph`
-- `embed/` — embedder adapter: `local`, `ollama`, `api`
+- `hub/queue/` — adapter protocol + `nats.py`, `redis.py`, `rabbitmq.py`
+- `hub/store/` — adapter protocol + `postgres`, `falkordb`, `ladybug`, `arcadedb`, `memgraph`
+- `hub/embed/` — embedder adapter protocol + `local`, `ollama`, `api`
 - `schema/` — JSON schemas, shared by Go and Python
 - `skill/` — `SKILL.md` and per-harness install notes
 - `cli/` — Go: `install`, `join`, `agent`, `admin`

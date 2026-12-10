@@ -1,9 +1,8 @@
 # Architecture
 
-Anernan is one central memory hub shared by every harness on every machine. The event schemas, fixtures, and the two
-schema checkers now exist (see [schema/README.md](../schema/README.md)), while the rest of Phase 1 (contracts and
-adapter protocols) is not complete, and the hub workers, adapters, Skill, MCP tools, and CLI commands are still not
-built.
+Anernan is one central memory hub shared by every harness on every machine. The event schemas, fixtures, the two schema
+checkers (see [schema/README.md](../schema/README.md)) and the adapter protocols now exist, while the rest of Phase 1
+(contracts) is not complete, and the hub workers, adapters, Skill, MCP tools, and CLI commands are still not built.
 
 ## Topology
 
@@ -43,8 +42,11 @@ and none guarantees global order, so supersession compares hub receive times, no
 
 ## Queue Adapter
 
-The queue adapter is one Python protocol: `publish`, `subscribe` (with ack and nack), `request` (for recall) and
-`ensure_topology` (run at install). Exact adapter method signatures beyond their names are to be defined in Phase 1.
+The queue adapter is one async Python protocol, [hub/queue/protocol.py](../hub/queue/protocol.py): `publish`,
+`subscribe`, `request` (for recall), `ensure_topology` (run at install), and `lag` and `healthy` for `memory_status`.
+A subscriber's handler receives a message with `acknowledge()`, `reject(reason)` and `reply(payload)`. A message
+rejected after `max_deliveries` deliveries (default 5) is published as a dead-letter envelope on
+`anernan.dead_letter`.
 
 | Need | NATS JetStream | Redis Streams | RabbitMQ |
 | :--- | :--- | :--- | :--- |
@@ -57,14 +59,24 @@ The queue adapter is one Python protocol: `publish`, `subscribe` (with ack and n
 
 ## Graph Store Adapter
 
-The workers reach the graph only through a store adapter, so every store looks the same to the rest of the system. Exact
-adapter method signatures beyond their names are to be defined in Phase 1:
+The workers reach the graph only through a store adapter, so every store looks the same to the rest of the system. The
+async protocol is in [hub/store/protocol.py](../hub/store/protocol.py):
 
 - `migrate()` creates the schema, text index and vector index for the configured embedding dimension.
-- `seen_event(id)` and `record_event(event)` give idempotency.
-- `upsert(nodes, edges)` and `supersede(old_id, new_id, at)` run in one transaction.
-- `seed_vector`, `seed_keyword` and `seed_entities` return seed candidates within the allowed scopes.
-- `expand(seeds, max_hops, fanout, scopes, as_of)` returns the ego graph's nodes and edges.
+- `seen_event(event_id)` and `record_event(event)` give idempotency.
+- `async with store.transaction() as transaction:` runs `upsert(nodes, edges)`, `supersede(old_id, new_id, at)`,
+  `forget(node_id, at)` and `record_event(event)` in one atomic transaction; `forget` runs the decided cascade.
+- `find_entities(names, scopes)` serves entity resolution, and `current_facts(subject, predicate, scope)` serves
+  implicit supersession. Whether implicit supersession by subject, predicate and scope stays is still open (Phase 1
+  Task 09), so `current_facts` may change.
+- `seed_vector` (with an optional `kinds` filter), `seed_keyword` and `seed_entities` return seed candidates within
+  the allowed scopes; each takes `as_of` and an `include_history` flag.
+- `expand(seeds, max_hops, fanout, scopes, as_of)` returns the ego graph's nodes and edges. It also takes the query
+  vector: past the fan-out cap it keeps the neighbours most similar to the query.
+
+Sometimes memory needs to be deleted: the system must be able to remove unimportant or incorrect facts, not only close
+them with `valid_to`. Hard delete (purge) and pruning are planned in Phase 5; the store protocol has no delete method
+yet.
 
 Ranking, trimming and rendering stay in the query worker, so scoring is identical on every store; only the candidate
 sets can differ.
@@ -82,6 +94,10 @@ list because it was archived in October 2025; LadybugDB is its community fork.
 
 Vector and full-text support differ between stores and versions, so Phase 1 checks each store against this interface
 before its adapter is built. A store without full-text search falls back to name and alias match for keyword seeds.
+LadybugDB has one writer, so the ingest and query workers run in one process; Memgraph needs the whole graph to fit in
+RAM. A store that cannot compare vectors inside the traversal applies the fan-out cap in the adapter: it fetches every
+neighbour of a node over the cap with its embedding and keeps the most similar to the query. The store capability matrix
+(Phase 1 Task 12) completes these fallbacks.
 
 Three brokers and five stores make 15 setups. Each adapter passes its contract tests alone; end-to-end CI runs NATS
 with Postgres plus one rotating pair.
@@ -96,11 +112,11 @@ The embedder is the third backend picked at install, after the broker and the st
 | Ollama | Another machine on your network | Faster; one more service to keep running |
 | Hosted API | The provider's servers | Best quality, no local compute; memory text leaves your network and costs money |
 
-The interface is `embed(texts)` returning vectors, plus `model_id` and `dimension` (exact method signatures beyond
-their names are to be defined in Phase 1). Ingest and query workers use the same embedder, and every stored vector
-records the model that made it. A store's vector index is built for one dimension, so changing model means re-embedding
-every node; `anernan admin reembed` (planned, not yet built) runs that as a background job. The default local embedding
-model remains an open question.
+The async protocol, [hub/embed/protocol.py](../hub/embed/protocol.py), is `embed(texts)` returning one embedding per
+text (`model_id`, `dimension` and `values`), plus `model_id` and `dimension`. Ingest and query workers use the same
+embedder, and every stored vector records the model that made it. A store's vector index is built for one dimension, so
+changing model means re-embedding every node; `anernan admin reembed` (planned, not yet built) runs that as a background
+job. The default local embedding model remains an open question.
 
 ## Ego-Graph Search
 
@@ -113,7 +129,7 @@ model remains an open question.
    and the top 20 by full-text rank, fuses them with reciprocal rank fusion, and keeps 5. Entities whose name or alias
    appears in the query join the seeds.
 3. **Expand:** the store adapter walks current edges in allowed scopes up to `max_hops` hops, keeping at most 25
-   neighbours per node so popular entities do not flood the result.
+   neighbours per node, the ones most similar to the query, so popular entities do not flood the result.
 4. **Rank:** personalised PageRank on that subgraph (using NetworkX in the query worker), restarting at the seeds, blended
    with similarity to the query and recency.
 5. **Trim:** drop the lowest scores until the rendered text fits the budget, keeping the path from each kept node to its
@@ -160,7 +176,7 @@ argument types are to be defined in Phase 1.
 | `recall` | Planned, not yet built | `query`, `strategy`, `max_hops`, `budget`, `include_vectors`, `seed_ids`, `as_of` | Ego graph plus rendered context |
 | `remember` | Planned, not yet built | `facts` (each with optional `supersedes`), `entities`, `relations`, `scope` | Event id, accepted |
 | `ingest_document` | Planned, not yet built | `path` or URI, `chunks` with extracted facts, `scope` | Event id, accepted |
-| `forget` | Planned, not yet built | `node_id`, `reason` | Event id; sets `valid_to`, never hard-deletes |
+| `forget` | Planned, not yet built | `node_id`, `reason` | Event id; sets `valid_to` (a soft close; hard delete is planned for Phase 5) |
 | `neighbours` | Planned, not yet built | `node_id`, `max_hops` | Ego graph around a known node |
 | `memory_status` | Planned, not yet built | none | Broker and hub health, write lag, the agent's scopes |
 
@@ -201,7 +217,8 @@ questions:
 - Which default local embedding model and dimension, given the hub's hardware?
 - Which machine hosts the hub, and how is Postgres backed up?
 - Should clients buffer writes in a local outbox when the broker is unreachable?
-- Are superseded facts ever pruned, or kept forever?
+- Are superseded facts ever pruned, or kept forever? Partly answered: removing unimportant or incorrect facts is
+  required and planned for Phase 5; the retention rule is still open.
 - Who reviews the dead-letter stream, and how often?
 
 ## What is removed

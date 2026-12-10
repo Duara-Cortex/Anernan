@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "error",
+  "error": {
+    "code": "broker_unavailable",
+    "message": "Queue broker cannot be reached.",
+    "retryable": true
+  }
+}

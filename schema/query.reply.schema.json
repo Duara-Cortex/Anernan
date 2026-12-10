@@ -65,6 +65,7 @@
             "unsupported_version",
             "limit_exceeded",
             "timeout",
+            "broker_unavailable",
             "store_unavailable",
             "embedder_unavailable"
           ],

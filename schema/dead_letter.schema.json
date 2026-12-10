@@ -2,15 +2,26 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:dead_letter",
   "title": "Dead Letter Payload",
-  "description": "Dead-letter payload published on anernan.dead_letter capturing a write event that exhausted delivery retries.",
+  "description": "Dead-letter payload published on anernan.dead_letter capturing a write event that exhausted delivery retries. Exactly one of event or raw_payload is present.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
-    "event",
     "reason",
     "delivery_count",
     "dead_lettered_at"
+  ],
+  "oneOf": [
+    {
+      "required": [
+        "event"
+      ]
+    },
+    {
+      "required": [
+        "raw_payload"
+      ]
+    }
   ],
   "properties": {
     "schema_version": {
@@ -20,7 +31,11 @@
     },
     "event": {
       "type": "object",
-      "description": "Original event payload as received, deliberately not schema-validated because malformed payloads may cause dead-lettering."
+      "description": "Original event payload as received, deliberately not schema-validated because malformed payloads may cause dead-lettering. Used when the payload is a JSON object."
+    },
+    "raw_payload": {
+      "type": "string",
+      "description": "Original payload as text, used instead of event when the payload is not a JSON object: decoded as UTF-8, with bytes that are not valid UTF-8 replaced by U+FFFD."
     },
     "reason": {
       "type": "string",
