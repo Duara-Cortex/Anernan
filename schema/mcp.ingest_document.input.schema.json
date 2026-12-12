@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:mcp.ingest_document.input",
   "title": "Ingest Document Tool Input",
-  "description": "Input of the ingest_document MCP tool. The connector computes content_hash from text and publishes a write.ingest_document event on anernan.write. The connector adds schema_version, agent_id and its own ids before publishing; this input carries none of them. The connector never reads local files.",
+  "description": "Input of the ingest_document MCP tool. The connector computes content_hash from text and sends a write.ingest_document event through the authentication gateway, which publishes it on anernan.write. The connector adds schema_version, agent_id and its own ids; this input carries none of them. The connector never reads local files.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -24,13 +24,23 @@
     },
     "scope": {
       "title": "Memory Scope",
-      "description": "Visibility and isolation key for a memory node or edge. Scope kinds are global, project:<name>, and harness:<name>; the machine: prefix is reserved and rejected in v1. Enforced by the connector and hub, not by this schema: clients lower-case input and turn spaces and underscores into - before sending.",
+      "description": "Label and search filter for a memory node or edge, not a permission: every authenticated agent may read every scope and write to any scope. Scope kinds are global, project:<name>, and harness:<name>; the machine: prefix is reserved and rejected in v1. Enforced by the connector and hub, not by this schema: clients lower-case input and turn spaces and underscores into - before sending.",
       "type": "string",
       "pattern": "^(global|(project|harness):[a-z0-9-]{1,64})$"
     },
+    "scopes": {
+      "title": "Scope Filter",
+      "description": "Scopes to search. When given, only nodes and edges in these scopes are searched; when omitted, every scope is searched. A search filter, not a permission.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/scope"
+      }
+    },
     "agent_id": {
       "title": "Agent Identifier",
-      "description": "Identifier of the agent or harness client in <harness>@<machine> form, where both segments are slugs (for example claude@laptop). Set by anernan agent add; an API key's hub record or a certificate's common name (CN) maps to it.",
+      "description": "Identifier of the agent or harness client in <harness>@<machine> form, where both segments are slugs (for example claude@laptop). Set by anernan agent add. The authentication gateway maps an API key's registry record or a certificate's common name (CN) to it and rejects an event whose agent_id differs, so published events always carry the checked id.",
       "type": "string",
       "pattern": "^[a-z0-9-]{1,64}@[a-z0-9-]{1,64}$"
     },
@@ -106,7 +116,8 @@
           "type": "string",
           "enum": [
             "invalid_request",
-            "unauthorised_scope",
+            "unauthorised_agent",
+            "forbidden_forget",
             "unsupported_version",
             "limit_exceeded",
             "timeout",

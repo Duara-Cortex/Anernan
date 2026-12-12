@@ -47,8 +47,9 @@ Exact event schema field definitions are in [schema/README.md](../schema/README.
 
 A scope is a key with one of three forms: `global`, `project:<slug>` or `harness:<slug>`, where `<slug>` matches
 `^[a-z0-9-]{1,64}$`. Clients normalise inputs by lower-casing and converting spaces and underscores into `-` before
-sending. Each node has exactly one scope. A recall searches the union of `global`, the agent's current project and its
-own harness, limited to what its key allows.
+sending. Each node has exactly one scope. A scope is a label and search filter, not a permission: a recall searches
+every scope unless the agent passes a `scopes` filter, and nodes in `global`, the current project and the agent's own
+harness rank higher.
 
 Per-machine scopes are not in v1; the `machine:` prefix is reserved and rejected (see
 [schema/README.md](../schema/README.md#contract-rules)).

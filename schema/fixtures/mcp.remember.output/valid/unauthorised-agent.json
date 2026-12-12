@@ -1,0 +1,8 @@
+{
+  "status": "error",
+  "error": {
+    "code": "unauthorised_agent",
+    "message": "agent_id does not match the authenticated agent.",
+    "retryable": false
+  }
+}

@@ -1,11 +1,12 @@
 # Anernan
 
 Anernan is one shared memory hub for Claude, AGY and any other MCP-capable harness across Linux, macOS and Windows.
-Every harness reads and writes the same memory graph through the connector, a local Go MCP server on each machine, over
-a central queue broker (`NATS JetStream`, `Redis Streams` or `RabbitMQ`), backed by a pluggable graph store (`Postgres`
-with `pgvector`, `FalkorDB`, `LadybugDB`, `ArcadeDB` or `Memgraph`) and a pluggable embedder (local model, `Ollama` or
-hosted API). Search finds seed nodes and returns their ego graph, ranked and trimmed to a context budget, while a shared
-Skill tells each harness when to remember and when to recall.
+Every harness reads and writes the same memory graph through the connector, a local Go MCP server on each machine,
+which talks only to an authentication gateway on the hub. Behind the gateway sit a queue broker (`NATS JetStream`,
+`Redis Streams` or `RabbitMQ`), a pluggable graph store (`Postgres` with `pgvector`, `FalkorDB`, `LadybugDB`, `ArcadeDB`
+or `Memgraph`) and a pluggable embedder (local model, `Ollama` or hosted API). Search finds seed nodes and returns their
+ego graph, ranked and trimmed to a context budget, while a shared Skill tells each harness when to remember and when to
+recall.
 
 ## Status
 
@@ -24,15 +25,17 @@ What exists today:
 
 ## Architecture
 
-Every harness connects only through its connector (the local Go MCP server on each machine) and the queue broker; no
-client touches the graph store or workers directly.
+Every harness connects only through its connector (the local Go MCP server on each machine) and the hub's
+authentication gateway (planned, not yet built). The queue broker is internal to the hub: only the gateway and the
+workers reach it, and no client touches the broker, the graph store or the workers directly.
 
 ```mermaid
 flowchart LR
     Harnesses["Harnesses (Claude / AGY / MCP clients)"] -->|"stdio MCP"| Connector["Connector (local Go MCP server)"]
-    Connector -->|"anernan.write"| Broker["Queue broker (nats / redis / rabbitmq)"]
-    Connector <-->|"anernan.query"| Broker
-    Broker -->|"anernan.changed"| Connector
+    Connector <-->|"API key or mutual TLS"| Gateway["Authentication gateway (Go, on the hub)"]
+    Gateway -->|"anernan.write"| Broker["Queue broker (nats / redis / rabbitmq)"]
+    Gateway <-->|"anernan.query"| Broker
+    Broker -->|"anernan.changed"| Gateway
     Broker -->|"anernan.write"| Ingest["Python ingest worker"]
     Ingest -->|"anernan.changed"| Broker
     Broker <-->|"anernan.query"| Query["Python query worker"]
@@ -45,6 +48,7 @@ flowchart LR
 ## Target Repository Layout
 
 - `connector/` — Go: the connector, the local MCP server on each machine (launch command `anernan connect`, proposed)
+- `gateway/` — Go: the authentication gateway on the hub, with slim broker clients (planned)
 - `hub/ingest/` — ingest worker
 - `hub/query/` — query worker (seeds, expansion, ranking)
 - `hub/queue/` — adapter protocol + `nats.py`, `redis.py`, `rabbitmq.py`
@@ -70,7 +74,7 @@ anernan install --broker nats|redis|rabbitmq --auth apikey|mutual-tls --store po
 Register an agent on the hub to obtain a one-time join token, then join a client machine:
 
 ```text
-anernan agent add --name claude-laptop --harness claude --scopes global,project:anernan
+anernan agent add --name claude@laptop --harness claude
 ```
 
 ```text
@@ -88,6 +92,6 @@ replacement tables.
 - [Architecture](docs/architecture.md) — topology, write path, adapters, ego-graph search, MCP tools, build plan, open
   questions and retired components
 - [Data Model](docs/data-model.md) — node kinds, edges, common fields, scopes, supersession and the Postgres mapping
-- [Security](docs/security.md) — two-layer authentication and authorisation, scopes, credential handling and deletion
-  policy
+- [Security](docs/security.md) — the authentication gateway, the open access model, scopes, credential handling and
+  deletion policy
 - [Contributing](CONTRIBUTING.md) — local prerequisites, `make` targets and CI parity

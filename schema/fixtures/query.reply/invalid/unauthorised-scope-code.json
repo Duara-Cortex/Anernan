@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "request_id": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+  "status": "error",
+  "error": {
+    "code": "unauthorised_scope",
+    "message": "Agent may not read this scope.",
+    "retryable": false
+  }
+}

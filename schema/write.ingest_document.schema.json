@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:write.ingest_document",
   "title": "Write Ingest Document Event",
-  "description": "Write event published by the connector on anernan.write when ingesting a source document, its chunks, and extracted facts. Enforced by the connector and hub, not by this schema: the 4 MiB event size limit is enforced by the connector, and ingest supports exactly one older schema_version with upcasting.",
+  "description": "Write event sent by the connector and published by the authentication gateway on anernan.write when ingesting a source document, its chunks, and extracted facts. Enforced by the connector and hub, not by this schema: the 4 MiB event size limit is enforced by the connector, and ingest supports exactly one older schema_version with upcasting.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -31,7 +31,7 @@
     },
     "agent_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
-      "description": "Identifier of the sending agent."
+      "description": "Identifier of the sending agent, checked by the gateway against the connection's credential."
     },
     "scope": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/scope",
