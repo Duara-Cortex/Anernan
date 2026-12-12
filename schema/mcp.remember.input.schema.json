@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:mcp.remember.input",
   "title": "Remember Tool Input",
-  "description": "Input of the remember MCP tool. The connector publishes it as a write.remember event on anernan.write. The connector adds schema_version, agent_id and its own ids before publishing; this input carries none of them. Supersession is per fact, through each fact's supersedes list.",
+  "description": "Input of the remember MCP tool. The connector sends it through the authentication gateway as a write.remember event, which the gateway publishes on anernan.write. The connector adds schema_version, agent_id and its own ids; this input carries none of them. Supersession is per fact, through each fact's supersedes list.",
   "type": "object",
   "additionalProperties": false,
   "required": [

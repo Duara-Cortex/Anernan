@@ -27,7 +27,10 @@ Defined in [`definitions/common.json`](definitions/common.json):
 - `timestamp`: RFC 3339 UTC timestamp with a literal `Z` suffix.
 - `slug`: lower-case ASCII alphanumeric and hyphen identifier segment (`^[a-z0-9-]{1,64}$`).
 - `scope`: `global`, `project:<slug>`, or `harness:<slug>` (`^(global|(project|harness):[a-z0-9-]{1,64})$`).
-- `agent_id`: `<harness>@<machine>` where both segments are slugs (`^[a-z0-9-]{1,64}@[a-z0-9-]{1,64}$`).
+- `scopes`: a non-empty list of distinct scopes, used as a search filter by `query.request` and the `recall` and
+  `neighbours` tool inputs.
+- `agent_id`: `<harness>@<machine>` where both segments are slugs (`^[a-z0-9-]{1,64}@[a-z0-9-]{1,64}$`), checked by
+  the authentication gateway.
 - `model_id`: non-empty string identifying the embedding model.
 - `error`: `{code, message, retryable}`, the failure object shared by `query.reply` and every MCP tool output.
 - `strategy`, `max_hops` and `budget`: shared by `query.request` and the `recall` and `neighbours` tool inputs.
@@ -84,8 +87,10 @@ A scope is a key matching `^(global|(project|harness):[a-z0-9-]{1,64})$`:
 
 Each `<slug>` segment is 1 to 64 lower-case ASCII letters, digits, or hyphens (`^[a-z0-9-]{1,64}$`). Clients lower-case
 input and convert spaces and underscores to `-` before sending. The `machine:` scope prefix is reserved and rejected in
-v1. Each node and edge belongs to exactly one scope. On recall, the query worker searches the union of `global`, the
-agent's current project, and its own harness, limited to what the agent's key allows.
+v1. Each node and edge belongs to exactly one scope. Scopes are labels and search filters, not permissions: every
+authenticated agent may read every scope and write to any scope. On recall, the query worker searches every scope
+unless the request gives `scopes`, and ranks nodes in `global`, `project:<current_project>` and the agent's own harness
+higher.
 
 ## Event Schemas
 
@@ -97,7 +102,7 @@ every closed object level:
 | [`write.remember.schema.json`](write.remember.schema.json) | `schema_version`, `operation` (`"remember"`), `event_id`, `agent_id`, `scope` (plus at least one of `facts`, `entities`, `relations`) | `facts` (`maxItems: 500`, each item may carry `supersedes`), `entities` (`maxItems: 500`), `relations` (`maxItems: 500`, items `{from, to, relation}`) |
 | [`write.ingest_document.schema.json`](write.ingest_document.schema.json) | `schema_version`, `operation` (`"ingest_document"`), `event_id`, `agent_id`, `scope`, `document` (`uri`, `content_hash`), `chunks` (`text`) | `document.title`, `document.text`, `chunks[].facts` (`maxItems: 500`) |
 | [`write.forget.schema.json`](write.forget.schema.json) | `schema_version`, `operation` (`"forget"`), `event_id`, `agent_id`, `scope`, `node_id`, `reason` | — |
-| [`query.request.schema.json`](query.request.schema.json) | `schema_version`, `request_id`, `agent_id` (plus at least one of `query`, `seed_ids`) | `query`, `strategy` (default `"hybrid"`), `max_hops` (`1`–`4`, default `2`), `budget` (`1`–`16000`, default `2000`), `include_vectors` (default `false`), `include_history` (default `false`), `seed_ids`, `as_of`, `current_project` |
+| [`query.request.schema.json`](query.request.schema.json) | `schema_version`, `request_id`, `agent_id` (plus at least one of `query`, `seed_ids`) | `query`, `strategy` (default `"hybrid"`), `max_hops` (`1`–`4`, default `2`), `budget` (`1`–`16000`, default `2000`), `include_vectors` (default `false`), `include_history` (default `false`), `seed_ids`, `as_of`, `current_project` (a slug without the `project:` prefix; ranks only), `scopes` (search filter) |
 | [`query.reply.schema.json`](query.reply.schema.json) | `schema_version`, `request_id`, `status` (`"ok"` or `"error"`); `"ok"` requires `nodes`, `edges`, `text` and forbids `error`; `"error"` requires `error` (`code`, `message`, `retryable`) and forbids `nodes`, `edges`, `text` | `nodes`, `edges`, `text`, `error` (determined by `status`) |
 | [`changed.schema.json`](changed.schema.json) | `schema_version`, `event_id`, `scope`, `new_ids`, `superseded_ids` | — |
 | [`dead_letter.schema.json`](dead_letter.schema.json) | `schema_version`, `reason`, `delivery_count`, `dead_lettered_at`, and exactly one of `event` (a JSON object) or `raw_payload` (text, when the payload is not a JSON object) | — |
@@ -107,17 +112,17 @@ every closed object level:
 The connector, the local MCP server on each machine, serves six tools. Each has an input and an output schema in
 `schema/`, named `mcp.<tool>.input.schema.json` and `mcp.<tool>.output.schema.json`, with `$id`
 `urn:anernan:schema:mcp.<tool>.input` and `urn:anernan:schema:mcp.<tool>.output`. Tool schemas carry no
-`schema_version`: the connector adds `schema_version`, `agent_id` and its own ids when it turns a tool call into a
-broker event, and it applies the input defaults.
+`schema_version`: the connector adds `schema_version`, `agent_id` and its own ids when it turns a tool call into an
+event, applies the input defaults, and sends the event to the authentication gateway, which publishes it on the broker.
 
 | Tool | Input fields | Output on success | Broker event |
 | :--- | :--- | :--- | :--- |
-| `recall` | `query` or `seed_ids` (at least one), `strategy`, `max_hops`, `budget`, `include_vectors`, `include_history`, `as_of` | `nodes`, `edges`, `text` | `query.request`, answered by `query.reply` |
-| `neighbours` | `node_id` (required), `max_hops` | `nodes`, `edges`, `text` | `query.request` with `strategy` `"explicit"` and `seed_ids` `[node_id]` |
+| `recall` | `query` or `seed_ids` (at least one), `strategy`, `max_hops`, `budget`, `include_vectors`, `include_history`, `as_of`, `current_project`, `scopes` | `nodes`, `edges`, `text` | `query.request`, answered by `query.reply` |
+| `neighbours` | `node_id` (required), `max_hops`, `scopes` | `nodes`, `edges`, `text` | `query.request` with `strategy` `"explicit"` and `seed_ids` `[node_id]` |
 | `remember` | `scope` (required), at least one of `facts` (each may carry `supersedes`), `entities`, `relations` | `event_id`, `accepted: true` | `write.remember` |
 | `ingest_document` | `scope`, `uri`, `text`, `chunks` (all required), `title` | `event_id`, `accepted: true` | `write.ingest_document` |
 | `forget` | `node_id`, `reason`, `scope` (all required) | `event_id`, `accepted: true` | `write.forget` |
-| `memory_status` | none | `agent_id`, `scopes`, `broker.healthy`, `hub.healthy`, `write_lag` (`null` when unknown) | Later work |
+| `memory_status` | none | `agent_id`, `scopes` (the scopes that hold memory), `broker.healthy`, `hub.healthy`, `write_lag` (`null` when unknown) | Later work |
 
 Every output carries `status` (`"ok"` or `"error"`). On `"error"` it carries only the shared `error` object from
 `definitions/common.json` (`code`, `message`, `retryable`), the same object as in `query.reply`. The shared output
@@ -125,6 +130,12 @@ shapes live in `definitions/tool.json`.
 
 - `ingest_document` takes the document as `uri` plus `text`; the connector computes `content_hash` from `text` and never
   reads local files. A `path` input could be added later as an optional field if a real need appears.
+- `forget` returns `accepted` before the ingest worker checks the node's creator, so a `forbidden_forget` rejection
+  reaches the dead-letter stream, not the tool output.
+- The connector does not detect the current project (no environment variable, git root or working folder): the harness
+  passes `current_project` as a `recall` input. Example: agent `claude@laptop` calls `recall` with `query`
+  `"Which store did we choose?"` and `current_project` `"anernan"`; every scope is searched, and nodes in
+  `project:anernan`, `global` and `harness:claude` rank higher.
 - How the connector gets hub health and write lag for `memory_status` is later work; the likely design is a status
   request riding `anernan.query` as a separate request type, so no new broker name is needed.
 - MCP clients cannot resolve `urn:anernan:schema:` references, so the connector must inline the shared definitions when
@@ -138,12 +149,14 @@ shapes live in `definitions/tool.json`.
    Schema's own `$defs` keyword).
 2. **Version-free identifiers and broker names:** File names, `$id` URNs (`urn:anernan:schema:<name>`), and broker
    subjects/streams (`anernan.write`, `anernan.query`, `anernan.changed`, `anernan.dead_letter`) omit version numbers and
-   scope suffixes; `schema_version` (`const: 1`) remains inside each event payload.
+   scope suffixes; `schema_version` (`const: 1`) remains inside each event payload. The broker names are internal to the
+   hub: only the authentication gateway and the workers use them.
 3. **Scopes and slugs:** Scopes are `global`, `project:<slug>`, or `harness:<slug>` with `^[a-z0-9-]{1,64}$`. Clients
    normalise input by lower-casing and replacing spaces and underscores with `-`. Per-machine scopes are not in v1, and
    the `machine:` prefix is reserved and rejected.
 4. **Agent identity:** `agent_id` uses `<harness>@<machine>` (two slugs, e.g. `claude@laptop`), assigned by
-   `anernan agent add`; an API key's hub record or a mutual-TLS certificate's common name maps to it.
+   `anernan agent add`. The authentication gateway maps an API key's registry record or a mutual-TLS certificate's
+   common name to it and rejects an event whose `agent_id` differs (`unauthorised_agent`).
 5. **Content hash:** `content_hash` uses `^sha256:[0-9a-f]{64}$`.
 6. **Model identity and embeddings:** Every graph node requires `model_id`. `embedding` is an optional closed
    `{model_id, dimension, values}` object omitted from query replies unless `include_vectors` is `true`.
@@ -157,14 +170,21 @@ shapes live in `definitions/tool.json`.
 10. **Forget rule:** Forgetting a node sets `valid_to` on that node and always closes its edges; forgetting a `document`
     also closes its `chunk` nodes and the `fact` nodes derived only from it. Entities and other facts are untouched.
     Forget is a soft close; a separate hard delete (purge) is required and planned for Phase 5.
-11. **Query reply errors:** `query.reply` carries `status` (`"ok"` or `"error"`) and structured `error` codes
-    (`invalid_request`, `unauthorised_scope`, `unsupported_version`, `limit_exceeded`, `timeout`, `broker_unavailable`,
-    `store_unavailable`, `embedder_unavailable`).
+11. **Errors:** `query.reply` and every tool output carry `status` (`"ok"` or `"error"`) and structured `error` codes
+    (`invalid_request`, `unauthorised_agent`, `forbidden_forget`, `unsupported_version`, `limit_exceeded`, `timeout`,
+    `broker_unavailable`, `store_unavailable`, `embedder_unavailable`).
+12. **Access:** Every authenticated agent may read all memory and write to any scope; scopes are labels and search
+    filters, not permissions. Only a node's creator (`created_by`) or the admin may forget it (`forbidden_forget`).
 
 ## Rules Enforced Outside the Schema
 
-JSON Schema Draft 2020-12 cannot express cross-record or UTF-8 byte-level constraints, so the connector and hub enforce:
+JSON Schema Draft 2020-12 cannot express cross-record or UTF-8 byte-level constraints, so the connector, the
+authentication gateway and the hub enforce:
 
+- **Agent identity:** The gateway rejects an event whose `agent_id` differs from the authenticated agent, and any request
+  from an unknown or disabled agent (`unauthorised_agent`).
+- **Forget permission:** The ingest worker applies a forget only from the node's creator (`created_by`) or the admin
+  (`forbidden_forget` otherwise).
 - **Edge endpoint kinds:** `MENTIONS` (`Fact`/`Chunk` -> `Entity`), `DERIVED_FROM` (`Fact` -> `Document`/`Chunk`),
   `PART_OF` (`Chunk` -> `Document`), `RELATES_TO` (`Entity` -> `Entity`), `SUPERSEDES` (`Fact` -> `Fact`).
 - **Embedding consistency:** `embedding.values` length must equal `embedding.dimension`, and `embedding.model_id` must
@@ -195,7 +215,6 @@ The following details remain provisional and await confirmation before worker an
 - `model_id` required on every node including `document`.
 - Whether 500 is also a combined per-event cap across `facts`, `entities`, and `relations` (in addition to the 500-per-array
   schema limits).
-- `current_project` on `query.request` is a free non-empty string, not restricted to the `slug` pattern.
 
 ## Version Policy
 

@@ -27,7 +27,7 @@
       "items": {
         "$ref": "urn:anernan:schema:definitions.common#/$defs/scope"
       },
-      "description": "Scopes this agent may read and write."
+      "description": "Scopes that hold memory on the hub, usable as recall filters; every agent may read and write all of them."
     },
     "broker": {
       "type": "object",

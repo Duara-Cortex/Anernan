@@ -1,0 +1,8 @@
+{
+  "query": "Which store did we choose?",
+  "current_project": "anernan",
+  "scopes": [
+    "global",
+    "project:anernan"
+  ]
+}

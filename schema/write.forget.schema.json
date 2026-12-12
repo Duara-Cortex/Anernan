@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:anernan:schema:write.forget",
   "title": "Write Forget Event",
-  "description": "Write event published by the connector on anernan.write to mark an existing memory node as no longer current. Enforced by the hub, not by this schema: forgetting a node always closes its edges by setting valid_to; forgetting a document also closes its chunks and the facts derived only from it; entities and other facts are not touched; nothing is hard-deleted.",
+  "description": "Write event sent by the connector and published by the authentication gateway on anernan.write to mark an existing memory node as no longer current. Only the node's creator (created_by) or the admin may forget a node; the ingest worker rejects any other forget with forbidden_forget. Enforced by the hub, not by this schema: forgetting a node always closes its edges by setting valid_to; forgetting a document also closes its chunks and the facts derived only from it; entities and other facts are not touched; nothing is hard-deleted.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -31,7 +31,7 @@
     },
     "agent_id": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/agent_id",
-      "description": "Identifier of the sending agent."
+      "description": "Identifier of the sending agent, checked by the gateway against the connection's credential."
     },
     "scope": {
       "$ref": "urn:anernan:schema:definitions.common#/$defs/scope",
